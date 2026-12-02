@@ -3,17 +3,6 @@
     "category": "Disclosure",
     "summary": "A header that shows or hides a section of content. Group several with AccordionGroup.",
     "enums": {
-      "headingLevel": {
-        "values": [
-          "1",
-          "2",
-          "3",
-          "4",
-          "5",
-          "6"
-        ],
-        "default": "3"
-      },
       "tone": {
         "values": [
           "brand",
@@ -434,17 +423,6 @@
     "category": "Typography",
     "summary": "A page or section heading in the heading font, using the Figma type/heading styles.",
     "enums": {
-      "level": {
-        "values": [
-          "1",
-          "2",
-          "3",
-          "4",
-          "5",
-          "6"
-        ],
-        "default": null
-      },
       "size": {
         "values": [
           "xl",

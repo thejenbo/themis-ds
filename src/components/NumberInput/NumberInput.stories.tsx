@@ -105,7 +105,7 @@ export const Formats: Story = {
   render: () => (
     <div style={{ display: 'grid', gap: 24, maxWidth: 240 }}>
       <NumberInput label="Discount" defaultValue={0.15} step={0.05} minValue={0} maxValue={1} formatOptions={{ style: 'percent' }} />
-      <NumberInput label="Price" defaultValue={24.5} minValue={0} formatOptions={{ style: 'currency', currency: 'EUR' }} />
+      <NumberInput label="Price" defaultValue={24.5} minValue={0} formatOptions={{ style: 'currency', currency: 'USD' }} />
       <NumberInput label="Rating" defaultValue={4.5} step={0.5} minValue={0} maxValue={5} formatOptions={{ minimumFractionDigits: 1 }} />
     </div>
   ),

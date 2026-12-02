@@ -29,7 +29,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Click an option or its label, or Tab in and use the arrow keys. */
-export const Playground: Story = { args: { defaultValue: 'standard', description: 'Free over €50.' } };
+export const Playground: Story = { args: { defaultValue: 'standard', description: 'Free over $50.' } };
 
 /** Interaction test: clicking a label chooses; one Tab stop; arrows move and choose; ring around the row. */
 export const Keyboard: Story = {

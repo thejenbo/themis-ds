@@ -1,13 +1,16 @@
 import * as stylex from '@stylexjs/stylex';
-import type { ReactNode } from 'react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import {
   OverlayArrow,
+  TooltipContext,
   type OverlayArrowRenderProps,
   Tooltip as AriaTooltip,
   type TooltipProps as AriaTooltipProps,
   type TooltipRenderProps,
   TooltipTrigger as AriaTooltipTrigger,
   type TooltipTriggerComponentProps,
+  useLocale,
+  useSlottedContext,
 } from 'react-aria-components';
 
 import { border as borderWidth } from '../../tokens/borderWidth.stylex';
@@ -68,9 +71,12 @@ export interface TooltipProps
 
 // Figma: the arrow is 18×12, its tip 8px outside the box and its base 4px inside, over the border.
 const ARROW_OUT = 8;
-// The arrow stays at least spacing.xs from the box's ends, so it doesn't sit on a rounded corner. Any larger and
-// it no longer fits centered on the side of a one-line (40px) tooltip.
+// The arrow stays at least spacing.xs from the box's ends. Above and below, it also clears the rounded corner (see
+// `edge` below). Beside, it can't: a one-line tooltip is 40px tall, all curve at a large radius, so the arrow sits
+// on the curve and its outline bends into it.
 const ARROW_EDGE = 8;
+// Half the arrow's base.
+const ARROW_HALF = 9;
 // Space between the trigger and the arrow tip: spacing.2xs.
 const GAP = 4;
 
@@ -80,13 +86,31 @@ const GAP = 4;
  * pointer can move onto it without it closing. Use inside a `TooltipTrigger`.
  */
 export function Tooltip({ children, title, placement = 'top', xstyle, ...props }: TooltipProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const triggerRef = useSlottedContext(TooltipContext)?.triggerRef;
+  const { direction } = useLocale();
+  // The box's corner radius in px, once it's on the page (the theme sets it).
+  const [corner, setCorner] = useState(0);
+  useLayoutEffect(() => {
+    if (ref.current) setCorner(parseFloat(getComputedStyle(ref.current).borderTopLeftRadius) || 0);
+  });
+  const [, align] = placement.split(' ') as [string, 'start' | 'end' | undefined];
+  const isVertical = placement.startsWith('top') || placement.startsWith('bottom');
+  // Above or below, the arrow stays off the rounded corners. With start or end, the box moves out past the trigger's
+  // edge just enough for that, so the arrow still points at the trigger's middle and every corner keeps its radius.
+  const edge = isVertical ? Math.max(ARROW_EDGE, corner) : ARROW_EDGE;
+  const triggerSize = triggerRef?.current?.getBoundingClientRect().width ?? 0;
+  const shift = align && isVertical ? Math.max(0, edge + ARROW_HALF - triggerSize / 2) : 0;
+  const towardStart = (align === 'start') === (direction === 'ltr');
   return (
     <AriaTooltip
       {...props}
+      ref={ref}
       placement={placement}
       offset={ARROW_OUT + GAP}
+      crossOffset={towardStart ? -shift : shift}
       containerPadding={16}
-      arrowBoundaryOffset={ARROW_EDGE}
+      arrowBoundaryOffset={edge}
       {...racStyles<TooltipRenderProps>((s) => [
         styles.tooltip,
         s.isEntering && enter[s.placement ?? 'top'],
@@ -97,6 +121,8 @@ export function Tooltip({ children, title, placement = 'top', xstyle, ...props }
       <OverlayArrow {...racStyles<OverlayArrowRenderProps>((s) => [styles.arrow, arrowAt[s.placement ?? 'top']])}>
         {({ placement: side }) => <Arrow side={side ?? 'top'} />}
       </OverlayArrow>
+      {/* Covers the arrow's sides where they run inside the border. */}
+      <span aria-hidden="true" {...stylex.props(styles.cover)} />
       {title != null && <span {...stylex.props(styles.title)}>{title}</span>}
       <span {...stylex.props(styles.text)}>{children}</span>
     </AriaTooltip>
@@ -104,20 +130,16 @@ export function Tooltip({ children, title, placement = 'top', xstyle, ...props }
 }
 
 /**
- * Drawn pointing down (tooltip above the trigger) and rotated for the other sides. The fill covers the box's
- * border where they meet. The outline starts at the border's inner edge (not the box's outer edge), so it runs
- * through the border's thickness and joins it without a step; inside the box it's hidden.
+ * Drawn pointing down (tooltip above the trigger) and rotated for the other sides. Its fill covers the box's border
+ * where they meet, and its sides carry on into the box (past y=0, the base), where the cover hides them. So they
+ * join the border wherever they cross it, straight or curved: on a rounded corner, the outline bends into the curve.
  */
 function Arrow({ side }: { side: 'top' | 'bottom' | 'left' | 'right' | 'center' }) {
+  const d = 'M-6.75 -9L9 12L24.75 -9';
   return (
     <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true" {...stylex.props(styles.arrowSvg, rotate[side])}>
-      <defs>
-        <clipPath id="themis-tooltip-arrow-outside">
-          <rect x="-10" y="4" width="38" height="20" {...stylex.props(styles.arrowClip)} />
-        </clipPath>
-      </defs>
-      <path d="M0 0L9 12L18 0Z" {...stylex.props(styles.arrowFill)} />
-      <path d="M0 0L9 12L18 0" clipPath="url(#themis-tooltip-arrow-outside)" {...stylex.props(styles.arrowLine)} />
+      <path d={`${d}Z`} {...stylex.props(styles.arrowFill)} />
+      <path d={d} {...stylex.props(styles.arrowLine)} />
     </svg>
   );
 }
@@ -154,15 +176,21 @@ const styles = stylex.create({
     animationTimingFunction: easing.standard,
   },
   exit: { animationName: fadeOut, animationFillMode: 'forwards' },
-  // Figma type/label/base.
-  title: { fontSize: font.sizeLabel, lineHeight: font.lineHeightLabel, fontWeight: font.weightSemibold },
+  // The inside of the box (inside the border, with the inner radius), over the arrow and under the text.
+  cover: {
+    position: 'absolute',
+    inset: 0,
+    borderRadius: `max(0px, calc(${radius.radiusMd} - ${borderWidth.widthMandatory}))`,
+    backgroundColor: color.background,
+    pointerEvents: 'none',
+  },
+  // Figma type/label/base. Positioned, to sit over the cover.
+  title: { position: 'relative', fontSize: font.sizeLabel, lineHeight: font.lineHeightLabel, fontWeight: font.weightSemibold },
   // Figma type/body/base.
-  text: { fontSize: font.sizeSm, lineHeight: font.lineHeightSm, fontWeight: font.weightRegular },
+  text: { position: 'relative', fontSize: font.sizeSm, lineHeight: font.lineHeightSm, fontWeight: font.weightRegular },
   arrow: { display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' },
   arrowSvg: { display: 'block', flexShrink: 0, overflow: 'visible' },
   arrowFill: { fill: color.background },
-  // The svg's y=4 is the box's outer edge; move the clip up by the border width, to its inner edge.
-  arrowClip: { transform: `translateY(calc(-1 * ${borderWidth.widthMandatory}))` },
   arrowLine: {
     fill: 'none',
     stroke: color.border,

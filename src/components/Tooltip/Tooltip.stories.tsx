@@ -182,6 +182,52 @@ export const NoBorderWidth: Story = {
   },
 };
 
+/**
+ * Large radius, thin border: every corner keeps the radius. Above and below, the arrow stays clear of the curve (a
+ * start or end box moves out a little so the arrow still points at the trigger's middle); beside, the arrow sits on
+ * the curve and its outline bends into it.
+ */
+export const LargeRadius: Story = {
+  tags: ['!autodocs'],
+  render: (args) => (
+    <ThemeProvider modes={{ radius: 'large', borderWidth: 'small' }}>
+      <div style={{ display: 'flex', gap: 160, padding: '72px 140px' }}>
+        {(['top start', 'bottom end', 'right'] as const).map((placement) => (
+          <TooltipTrigger key={placement} defaultOpen>
+            <IconButton aria-label={placement} variant="outline">
+              <Icon name="copy" />
+            </IconButton>
+            <Tooltip {...args} placement={placement}>
+              Copy link
+            </Tooltip>
+          </TooltipTrigger>
+        ))}
+      </div>
+    </ThemeProvider>
+  ),
+  play: async ({ canvas }) => {
+    const tooltips = (await canvas.findAllByRole('tooltip')) as HTMLElement[];
+    const triggers = canvas.getAllByRole('button');
+    await waitFor(() => expect(tooltips[0]!.querySelector('svg')).not.toBeNull());
+    for (const [i, tooltip] of tooltips.entries()) {
+      const style = getComputedStyle(tooltip);
+      for (const corner of ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'] as const) {
+        await expect(style[`border${corner}Radius`]).toBe('20px');
+      }
+      // The arrow points at the trigger's middle.
+      const arrow = tooltip.querySelector('svg')!.getBoundingClientRect();
+      const trigger = triggers[i]!.getBoundingClientRect();
+      if (i < 2) await expect(Math.abs(arrow.left + arrow.width / 2 - (trigger.left + trigger.width / 2))).toBeLessThan(1.5);
+      else await expect(Math.abs(arrow.top + arrow.height / 2 - (trigger.top + trigger.height / 2))).toBeLessThan(1.5);
+    }
+    // Above and below, the arrow is clear of the 20px corners.
+    const box = (i: number) => tooltips[i]!.getBoundingClientRect();
+    const arrow = (i: number) => tooltips[i]!.querySelector('svg')!.getBoundingClientRect();
+    await expect(arrow(0).left - box(0).left).toBeGreaterThanOrEqual(20);
+    await expect(box(1).right - arrow(1).right).toBeGreaterThanOrEqual(20);
+  },
+};
+
 /** Open in each color theme. */
 export const ThemeMatrix: Story = {
   tags: ['!autodocs'],

@@ -1,5 +1,6 @@
 import { type ComponentType, createElement, type ReactElement } from 'react';
 
+import { ADJUSTMENTS, type Adjustment, isColor } from './adjustments';
 import playground from './playground.json';
 
 /**
@@ -11,7 +12,9 @@ import playground from './playground.json';
 export type Control =
   | { kind: 'enum'; prop: string; label: string; options: { value: unknown; label: string }[]; initial: unknown }
   | { kind: 'boolean'; prop: string; label: string; initial: boolean }
-  | { kind: 'text'; prop: string; label: string; initial: string };
+  | { kind: 'text'; prop: string; label: string; initial: string }
+  /** A color as text: only a complete color reaches the component. */
+  | { kind: 'color'; prop: string; label: string; initial: string };
 
 export interface ComponentEntry {
   name: string;
@@ -25,6 +28,8 @@ export interface ComponentEntry {
   isOverlay: boolean;
   /** Takes an `errorMessage`: turning Invalid on shows an example one. */
   hasErrorMessage: boolean;
+  /** Keeps controls that go together in step (see adjustments.ts). */
+  adjustment?: Adjustment;
 }
 
 interface PlaygroundData {
@@ -111,7 +116,8 @@ function controlsFor(entry: PlaygroundData, args: Record<string, unknown>): Cont
   }
   for (const [prop, value] of Object.entries(args)) {
     if (typeof value !== 'string' || TEXT_SKIP.test(prop) || prop in entry.enums || value.length > 120) continue;
-    controls.push({ kind: 'text', prop, label: prop === 'children' ? 'Content' : humanize(prop), initial: value });
+    const kind = /color/i.test(prop) && isColor(value) ? 'color' : 'text';
+    controls.push({ kind, prop, label: prop === 'children' ? 'Content' : humanize(prop), initial: value });
   }
   return controls;
 }
@@ -135,6 +141,7 @@ export const COMPONENTS: ComponentEntry[] = Object.entries(storyModules)
       controls: controlsFor(entry, args),
       isOverlay: args.isOpen === true,
       hasErrorMessage: entry.hasErrorMessage,
+      adjustment: ADJUSTMENTS[name],
     };
   })
   .filter((c): c is ComponentEntry => c !== null)

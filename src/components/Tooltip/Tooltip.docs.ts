@@ -134,6 +134,7 @@ export default defineComponentDocs({
   related: ['IconButton', 'Button', 'Modal'],
   notes: [
     'Figma\'s `position` is `placement` in code, with the same values. Figma\'s `heading` is on when `title` is passed.',
-    'The arrow always points at the middle of the trigger (React Aria\'s behavior). With start/end placements the box lines up with the trigger\'s edge, so on wide triggers the arrow sits further along the box. It stays at least 8px (spacing.xs) from the box\'s ends, so with very small triggers it can sit slightly off their middle.',
+    'The arrow always points at the middle of the trigger (React Aria\'s behavior). With start/end placements the box lines up with the trigger\'s edge, so on wide triggers the arrow sits further along the box. It stays at least 8px (spacing.xs) from the box\'s ends.',
+    'Every corner keeps the theme\'s radius. Above or below, the arrow stays clear of the rounded corners: with start/end placements and a large radius, the box moves a few pixels past the trigger\'s edge so the arrow still points at its middle. Beside, a one-line tooltip is all curve at a large radius, so the arrow sits on the curve and its outline bends into it.',
   ],
 });

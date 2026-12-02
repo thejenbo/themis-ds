@@ -27,10 +27,13 @@ interface ManifestComponent {
 
 // State props that a switch shows off well. Left out: ones the person drives by using the component (isSelected,
 // isOpen, isExpanded, isAdvancedOpen), ones that only make sense in code (isDecorative, isRowHeader), and behavior
-// that changes nothing you can see (isReadOnly, isRequired, allowsEmptyCollection, isWheelDisabled…).
+// that changes nothing you can see (isReadOnly, isRequired, allowsEmptyCollection, isWheelDisabled…, and heading
+// levels, which only change the tag).
 const SKIP = new Set([
   'as',
   'role',
+  'level',
+  'headingLevel',
   'isOpen',
   'isExpanded',
   'isSelected',

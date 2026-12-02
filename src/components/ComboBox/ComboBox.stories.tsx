@@ -10,7 +10,7 @@ import { Select, SelectItem } from '../Select';
 import { ComboBox, ComboBoxItem, ComboBoxSeparator } from './ComboBox';
 import docs from './ComboBox.docs';
 
-const COUNTRIES = ['Australia', 'Brazil', 'Canada', 'Denmark', 'Japan', 'Kenya', 'Mexico', 'Netherlands', 'New Zealand', 'Norway', 'Portugal', 'Spain'];
+const COUNTRIES = ['Australia', 'Brazil', 'Canada', 'Denmark', 'Japan', 'Kenya', 'Mexico', 'Netherlands', 'New Zealand', 'Norway', 'Portugal', 'Spain', 'United States'];
 const countries = COUNTRIES.map((c) => (
   <ComboBoxItem key={c} id={c.toLowerCase()}>
     {c}

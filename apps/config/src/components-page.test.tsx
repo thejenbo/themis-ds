@@ -6,6 +6,19 @@ import { cleanup, renderApp } from './test-utils';
 afterEach(cleanup);
 
 const stage = (name: string) => document.querySelector(`[data-component-stage="${name}"]`)!;
+const controlsOf = (name: string) => page.getByRole('group', { name: `${name} properties`, exact: true });
+/** Chooses `option` in one of a component's selects, e.g. its Channel. */
+async function choose(name: string, control: string, option: string) {
+  await controlsOf(name).getByRole('button', { name: new RegExp(`${control}$`) }).click();
+  await page.getByRole('option', { name: option, exact: true }).click();
+  await expect.element(page.getByRole('listbox')).not.toBeInTheDocument();
+}
+const cantShow = (name: string) => stage(name).textContent!.includes('can’t show these settings');
+async function openComponentsPage() {
+  renderApp();
+  await page.getByRole('link', { name: 'components' }).click();
+  await expect.poll(() => document.querySelectorAll('[data-component-stage]').length, { timeout: 15000 }).toBeGreaterThan(30);
+}
 
 // Each test loads the page and every story with it, which can take most of the default 15s when the whole suite runs.
 describe('components page', { timeout: 45000 }, () => {
@@ -116,5 +129,154 @@ describe('components page', { timeout: 45000 }, () => {
       'Tooltip',
     ]);
     await page.viewport(1440, 1000);
+  });
+
+  // Regression: overlays far down the page opened 0px tall. React Aria measured them from a box far up the scrolled
+  // page against the window, and found no room.
+  test('menus and lists open at full height anywhere on the page, in the theme', async () => {
+    await openComponentsPage();
+    const opens: [string, string][] = [
+      ['Select', 'listbox'],
+      ['UnitInput', 'listbox'],
+      ['ActionMenu', 'menu'],
+      ['Table', 'menu'],
+    ];
+    for (const [name, role] of opens) {
+      const trigger = [...stage(name).querySelectorAll('button')].at(name === 'Table' ? 0 : -1)!;
+      const button = name === 'Table' ? stage(name).querySelector<HTMLElement>('button[aria-haspopup]')! : trigger;
+      button.scrollIntoView({ block: 'center' });
+      await page.elementLocator(button).click();
+      const list = page.getByRole(role as 'menu' | 'listbox');
+      await expect.element(list).toBeVisible();
+      await expect.poll(() => list.element().getBoundingClientRect().height, { message: name }).toBeGreaterThan(60);
+      expect(list.element().closest('[data-themis][style]'), name).not.toBeNull();
+      await userEvent.keyboard('{Escape}');
+      await expect.element(list).not.toBeInTheDocument();
+    }
+    // The color picker's popover, with Advanced too.
+    await controlsOf('ColorPicker').getByText('Show advanced', { exact: true }).click();
+    const swatch = stage('ColorPicker').querySelector('button')!;
+    swatch.scrollIntoView({ block: 'center' });
+    await page.elementLocator(swatch).click();
+    const dialog = page.getByRole('dialog');
+    await expect.element(dialog.getByRole('button', { name: /Advanced/ })).toBeVisible();
+    await expect.poll(() => dialog.element().getBoundingClientRect().height).toBeGreaterThan(200);
+  });
+
+  test('ComboBox says when nothing matches, and has the United States', async () => {
+    await openComponentsPage();
+    const box = page.getByRole('combobox', { name: /Country/ });
+    await box.fill('zz');
+    await expect.element(page.getByRole('listbox').getByText('no results found :-(')).toBeVisible();
+    await box.fill('united');
+    await expect.element(page.getByRole('option', { name: 'United States' })).toBeVisible();
+  });
+
+  test('example text uses dollars', async () => {
+    await openComponentsPage();
+    expect(document.querySelector('main')!.textContent).not.toMatch(/€|EUR/);
+    expect(stage('RadioGroup').textContent).toContain('Free over $50.');
+  });
+
+  // Regression: a neutral-inverse IconButton was drawn on the page background, the same color as its icon.
+  test('a neutral-inverse IconButton is subtle, on an inverse surface', async () => {
+    await openComponentsPage();
+    await choose('IconButton', 'Tone', 'neutral-inverse');
+    await expect.element(controlsOf('IconButton').getByRole('button', { name: /^subtle\s+Variant/ })).toBeVisible();
+    const button = () => stage('IconButton').querySelector('button')!;
+    await expect.poll(() => getComputedStyle(button().parentElement!).backgroundColor).toBe('rgb(0, 0, 0)');
+    // Its icon is the inverse text color.
+    expect(getComputedStyle(button().querySelector('svg')!).color).toBe('rgb(255, 255, 255)');
+    // Another variant goes back to a tone it comes in.
+    await choose('IconButton', 'Variant', 'outline');
+    await expect.element(controlsOf('IconButton').getByRole('button', { name: /^neutral\s+Tone/ })).toBeVisible();
+    expect(getComputedStyle(button().parentElement!).backgroundColor).not.toBe('rgb(0, 0, 0)');
+  });
+
+  // Regression: channels outside the story color's space (brightness of an HSL color) broke ColorArea and the
+  // sliders, and a range slider kept its hue range on a new channel, so its thumbs ran off the track.
+  test('every color channel works, and a range slider starts within the new channel', async () => {
+    await openComponentsPage();
+    const channels = ['hue', 'saturation', 'brightness', 'lightness', 'red', 'green', 'blue', 'alpha'];
+    for (const channel of channels) {
+      await choose('ColorSlider', 'Channel', channel);
+      await choose('ColorRangeSlider', 'Channel', channel);
+      await choose('ColorArea', 'X channel', channel);
+      for (const name of ['ColorSlider', 'ColorRangeSlider', 'ColorArea']) expect(cantShow(name), `${name} ${channel}`).toBe(false);
+      const track = stage('ColorRangeSlider').querySelector('[data-themis-touch-target]')!.parentElement!.getBoundingClientRect();
+      for (const thumb of stage('ColorRangeSlider').querySelectorAll('[data-themis-touch-target]')) {
+        const { left, right } = thumb.getBoundingClientRect();
+        expect(left, channel).toBeGreaterThanOrEqual(track.left - 20);
+        expect(right, channel).toBeLessThanOrEqual(track.right + 20);
+      }
+    }
+    // A Y channel that doesn't go with X clears X, and the area picks one.
+    await choose('ColorArea', 'X channel', 'red');
+    await choose('ColorArea', 'Y channel', 'lightness');
+    await expect.element(controlsOf('ColorArea').getByRole('button', { name: /^none\s+X channel/ })).toBeVisible();
+    expect(cantShow('ColorArea')).toBe(false);
+    // A color space without the channel picks one of its own.
+    await choose('ColorRangeSlider', 'Channel', 'brightness');
+    await choose('ColorRangeSlider', 'Color space', 'rgb');
+    await expect.element(controlsOf('ColorRangeSlider').getByRole('button', { name: /^red\s+Channel/ })).toBeVisible();
+    expect(cantShow('ColorRangeSlider')).toBe(false);
+  });
+
+  // Regression: a half-typed hex showed an error, and the component stayed broken after the color was whole again.
+  test('a color field passes on only whole colors', async () => {
+    await openComponentsPage();
+    const field = controlsOf('ColorSwatch').getByRole('textbox', { name: 'Color' });
+    const fill = () => getComputedStyle(stage('ColorSwatch').querySelector('[role="img"]')!).backgroundColor;
+    await field.fill('#7A1FE');
+    await expect.element(controlsOf('ColorSwatch').getByText('Enter a color, like #7A1FEB.')).toBeVisible();
+    expect(cantShow('ColorSwatch')).toBe(false);
+    expect(fill()).toBe('rgb(122, 31, 235)');
+    await field.fill('#1F4FEB');
+    await expect.poll(fill).toBe('rgb(31, 79, 235)');
+  });
+
+  test('a danger modal has danger actions', async () => {
+    await openComponentsPage();
+    await choose('Modal', 'Tone', 'danger');
+    await page.getByRole('button', { name: 'Open modal' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect.element(dialog.getByRole('button', { name: 'Remove access' })).toBeVisible();
+    const surface = dialog.getByRole('button', { name: 'Remove access' }).element().querySelector('[data-themis-part="surface"]')!;
+    // The light theme's error color.
+    expect(getComputedStyle(surface).backgroundColor).toBe('rgb(175, 14, 14)');
+  });
+
+  // Regression: left and right tooltips didn't show, and bottom ones were squashed.
+  test('tooltips show in every placement, on the side asked for', async () => {
+    await openComponentsPage();
+    const trigger = () => stage('Tooltip').querySelector('button')!;
+    for (const placement of ['top', 'bottom', 'left', 'right', 'top start', 'top end', 'bottom start', 'bottom end']) {
+      await choose('Tooltip', 'Placement', placement);
+      trigger().scrollIntoView({ block: 'center' });
+      await userEvent.hover(page.elementLocator(trigger()));
+      const tip = page.getByRole('tooltip');
+      await expect.element(tip).toBeVisible();
+      const t = tip.element().getBoundingClientRect();
+      const b = trigger().getBoundingClientRect();
+      expect(t.height, placement).toBeGreaterThanOrEqual(40);
+      const side = placement.split(' ')[0];
+      if (side === 'top') expect(t.bottom, placement).toBeLessThan(b.top);
+      if (side === 'bottom') expect(t.top, placement).toBeGreaterThan(b.bottom);
+      if (side === 'left') expect(t.right, placement).toBeLessThan(b.left);
+      if (side === 'right') expect(t.left, placement).toBeGreaterThan(b.right);
+      await userEvent.unhover(page.elementLocator(trigger()));
+      await userEvent.keyboard('{Escape}');
+      await expect.element(tip).not.toBeInTheDocument();
+    }
+  });
+
+  test('Table’s Hide border takes its frame away; Heading has no Level', async () => {
+    await openComponentsPage();
+    const frame = () => stage('Table').querySelector('table')!.parentElement!;
+    expect(getComputedStyle(frame()).borderTopWidth).not.toBe('0px');
+    await controlsOf('Table').getByText('Hide border', { exact: true }).click();
+    await expect.poll(() => getComputedStyle(frame()).borderTopWidth).toBe('0px');
+    expect(controlsOf('Heading').getByRole('button', { name: /Level$/ }).query()).toBeNull();
+    expect(controlsOf('Accordion').getByRole('button', { name: /Heading level$/ }).query()).toBeNull();
   });
 });

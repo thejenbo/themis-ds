@@ -41,8 +41,25 @@ const twoActions = (
   </>
 );
 
-/** Open by default so you can explore it. Use the controls for every prop, and the toolbar to switch themes. */
-export const Playground: Story = { args: { actions: twoActions } };
+const dangerActions = (
+  <>
+    <Button variant="outline" tone="neutral" slot="close">
+      Cancel
+    </Button>
+    <Button tone="danger" slot="close">
+      Remove access
+    </Button>
+  </>
+);
+
+/**
+ * Open by default so you can explore it. Use the controls for every prop, and the toolbar to switch themes. With
+ * `tone="danger"`, the actions follow it: a neutral Cancel and a danger button.
+ */
+export const Playground: Story = {
+  render: ({ actions, ...args }) => <Modal {...args} actions={args.tone === 'danger' ? dangerActions : actions} />,
+  args: { actions: twoActions },
+};
 
 /** Interaction test: a trigger button opens it, focus moves inside, Escape closes it and focus returns. */
 export const OpenAndClose: Story = {

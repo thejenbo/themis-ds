@@ -94,7 +94,8 @@ const meta = {
   parameters: { themis: docs, docs: { description: { component: docs.summary } } },
   args: { 'aria-label': 'Projects', children: null },
   argTypes: { children: { control: false } },
-  render: () => <ProjectsTable />,
+  // The controls' props (hideBorder…) reach the table; its rows are the story's.
+  render: ({ children: _rows, ...args }) => <ProjectsTable {...args} />,
 } satisfies Meta<typeof Table>;
 
 export default meta;

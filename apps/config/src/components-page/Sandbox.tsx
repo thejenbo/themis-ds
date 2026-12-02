@@ -31,16 +31,25 @@ export function Sandbox({ name, children }: { name: string; children: ReactNode 
 }
 
 const styles = stylex.create({
-  // The frame is the tool's: its border color and width, a medium radius, clipping the theme's background to it.
+  // The frame is the tool's: its border color and width and a medium radius. It doesn't clip, so menus and tooltips
+  // can reach past it.
   frame: {
     borderStyle: 'solid',
     borderWidth: borderWidth.widthSm,
     borderColor: color.border,
     borderRadius: radius.radiusMd,
-    overflow: 'hidden',
+    // The inside radius, worked out here with the tool's tokens (inside, they're the theme's).
+    '--sandbox-radius': `calc(${radius.radiusMd} - ${borderWidth.widthSm})`,
   },
   // Inside, everything is the theme's. Loose text in the stories (a tab panel's sentence) takes its body font and color.
+  /*
+   * Overlays are placed relative to the sandbox (it's positioned). Otherwise React Aria measures from a box far up the
+   * scrolled page and, comparing that with the window, finds no room: menus and lists opened at 0px tall.
+   * The radius is the frame's inside one, so the theme's background fills it.
+   */
   themed: {
+    position: 'relative',
+    borderRadius: 'var(--sandbox-radius)',
     backgroundColor: color.background,
     color: color.text,
     fontFamily: fontTheme.familyBody,
