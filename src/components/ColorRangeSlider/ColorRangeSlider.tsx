@@ -63,6 +63,12 @@ export interface ColorRangeSliderProps
    * @default false
    */
   showSwatches?: boolean;
+  /**
+   * With `showSwatches`, keep space above the track for the swatches. Turn it off for a compact slider that is only
+   * as tall as its track: the swatches then sit over whatever is above it, so leave about 38px clear there yourself.
+   * @default true
+   */
+  reserveSwatchSpace?: boolean;
   /** Layout-only StyleX overrides (margin, flex, grid placement). Do not restyle colors or size. */
   xstyle?: stylex.StyleXStyles;
 }
@@ -80,6 +86,7 @@ export function ColorRangeSlider({
   label,
   showValue = true,
   showSwatches = false,
+  reserveSwatchSpace = true,
   xstyle,
   ...props
 }: ColorRangeSliderProps) {
@@ -115,7 +122,7 @@ export function ColorRangeSlider({
             </div>
           )}
           <div
-            {...stylex.props(colorTrack.pill, isDisabled && colorTrack.pillDisabled, showSwatches && (label != null ? styles.swatchRoomBelowLabel : styles.swatchRoom))}
+            {...stylex.props(colorTrack.pill, isDisabled && colorTrack.pillDisabled, showSwatches && reserveSwatchSpace && (label != null ? styles.swatchRoomBelowLabel : styles.swatchRoom))}
             style={isDisabled ? undefined : { background: trackBackground(base, channel, direction) }}
           >
             <SliderTrack

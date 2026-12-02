@@ -25,7 +25,7 @@ export default defineComponentDocs({
   anatomy: [
     { part: 'Label and value', description: 'With `label`: the label and the range (`showValue`), label style, 8px above the track.', required: false },
     { part: 'Track', description: 'As ColorSlider: a 16px pill with a border, showing the channel from minimum to maximum of `color` (hue: always the full-strength rainbow).', required: true },
-    { part: 'Swatches', description: 'With `showSwatches`: a 24px swatch of each end\'s color (border/radius/md, border/width/sm border in color/border), 4px above its thumb, always shown. The slider makes room for them above the track.', required: false },
+    { part: 'Swatches', description: 'With `showSwatches`: a 24px swatch of each end\'s color (border/radius/md, border/width/sm border in color/border), 4px above its thumb, always shown. The slider makes room for them above the track, unless `reserveSwatchSpace={false}`.', required: false },
     { part: 'Start and end thumbs', description: 'As ColorSlider\'s thumb, each filled with the color at its end of the range. The one being dragged grows to 36px.', required: true },
   ],
 
@@ -41,6 +41,10 @@ export default defineComponentDocs({
     showSwatches: {
       false: 'Only the thumbs show the end colors. The default.',
       true: 'A swatch above each thumb as well, e.g. for the two stops of a gradient.',
+    },
+    reserveSwatchSpace: {
+      true: 'With `showSwatches`, the slider is tall enough for the swatches. The default.',
+      false: 'Compact: the slider is only as tall as its track and the swatches sit over the space above it. Pair with no `label` for a track-only slider.',
     },
   },
 
@@ -67,6 +71,7 @@ export default defineComponentDocs({
       'Set `color` to the color the range is taken from, so saturation, lightness and other tracks show the real colors on offer.',
       'Save with `onChangeEnd`.',
       'Turn on `showSwatches` when the two end colors are the result, e.g. gradient stops.',
+      'With `reserveSwatchSpace={false}`, leave 38px clear above the track so the swatches don\'t cover anything.',
     ],
     dont: [
       'Use it for a single color; a ColorSlider has one thumb.',
@@ -115,6 +120,7 @@ export default defineComponentDocs({
       showValue: { figmaProperty: 'showValue', type: 'BOOLEAN' },
       isDisabled: { figmaProperty: 'state', type: 'VARIANT', values: { true: 'disabled' } },
       showSwatches: { figmaProperty: 'showSwatches', type: 'VARIANT' },
+      reserveSwatchSpace: { figmaProperty: 'reserveSwatchSpace', type: 'VARIANT' },
     },
     differences: [
       { topic: 'Active thumb', figma: 'Both thumbs at their resting 28px.', code: 'The thumb being dragged grows to 36px (32px on hover), as Thumb `activated=true`.', action: 'annotate-figma', done: '2026-11-14' },

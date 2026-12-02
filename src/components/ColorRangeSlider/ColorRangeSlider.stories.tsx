@@ -94,6 +94,30 @@ export const Swatches: Story = {
   },
 };
 
+/**
+ * Compact: no label or value, and `reserveSwatchSpace={false}`, so the slider is only as tall as its track. The
+ * swatches sit over the space above it; here the padding above leaves room for them.
+ */
+export const Compact: Story = {
+  args: { label: undefined, showSwatches: true, reserveSwatchSpace: false, 'aria-label': 'Gradient stops' },
+  render: (args) => (
+    <div style={{ maxWidth: 400, paddingTop: 40 }}>
+      <ColorRangeSlider {...args} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const [start] = canvas.getAllByRole('slider') as [HTMLElement];
+    const group = start.closest('[role="group"]')!;
+    const track = start.closest('[data-themis-touch-target]')!.parentElement!.parentElement!;
+    // No label row and no space kept: the slider is exactly as tall as its track.
+    await expect(canvas.queryByText(/°/)).toBeNull();
+    await expect(Math.round(group.getBoundingClientRect().height)).toBe(Math.round(track.getBoundingClientRect().height));
+    // The swatches are still there, above the slider.
+    const swatch = start.closest('[data-themis-touch-target]')!.querySelectorAll('span[aria-hidden="true"]')[1] as HTMLElement;
+    await expect(swatch.getBoundingClientRect().bottom).toBeLessThanOrEqual(group.getBoundingClientRect().top);
+  },
+};
+
 /** Without a `label`, it's named after its channel. */
 export const NoLabel: Story = {
   args: { label: undefined },
