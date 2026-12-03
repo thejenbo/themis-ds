@@ -33,6 +33,10 @@ export default defineComponentDocs({
       'saturation / brightness': 'The default for hsb colors.',
       'red / green (or any two RGB channels)': 'For rgb colors; the third channel stays fixed.',
     },
+    shape: {
+      'default': '345 × 284 proportions, filling its container\'s width.',
+      'strip': 'A short, wide strip (e.g. `xstyle` with `aspectRatio: \'354 / 66\'`), such as a shade pad under a hue slider. The thumb stays 32px, so it pokes out a little at the top and bottom.',
+    },
   },
 
   accessibility: {

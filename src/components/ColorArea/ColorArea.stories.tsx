@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import * as stylex from '@stylexjs/stylex';
 import { useState } from 'react';
 import type { Color } from 'react-aria-components';
 import { parseColor } from 'react-aria-components';
@@ -67,6 +68,27 @@ export const Keyboard: Story = {
     const center = thumb.querySelectorAll('span[aria-hidden="true"]')[1] as HTMLElement;
     const shown = parseColor(getComputedStyle(center).backgroundColor).toFormat('hsl');
     await expect(Math.round(shown.getChannelValue('hue'))).toBe(345);
+  },
+};
+
+const shape = stylex.create({ strip: { aspectRatio: '354 / 66' } });
+
+/**
+ * A short, wide strip, e.g. a shade pad under a hue slider: `xstyle` sets the proportions (here 354 × 66). The thumb
+ * stays 32px and pokes out a little at the top and bottom.
+ */
+export const Strip: Story = {
+  args: { 'aria-label': 'Shade', defaultValue: 'hsl(200, 80%, 50%)', xstyle: shape.strip },
+  render: (args) => (
+    <div style={{ maxWidth: 354, paddingBlock: 16 }}>
+      <ColorArea {...args} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const area = canvas.getByRole('slider').closest('[data-themis-touch-target]')!.parentElement!;
+    const { width, height } = area.getBoundingClientRect();
+    await expect(Math.round(width)).toBe(354);
+    await expect(Math.round(height)).toBe(66);
   },
 };
 
