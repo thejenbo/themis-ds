@@ -74,6 +74,7 @@ describe('components page', { timeout: 45000 }, () => {
       'ColorRangeSlider',
       'ColorSlider',
       'ColorSwatch',
+      'GradientTrack',
     ]);
     // The search field's clear button brings everything back.
     await page.getByRole('button', { name: 'Clear search' }).click();

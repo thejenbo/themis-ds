@@ -419,6 +419,16 @@
     ],
     "hasErrorMessage": true
   },
+  "GradientTrack": {
+    "category": "Color",
+    "summary": "The colors of a gradient along a track: stops you can move, add, select for editing and remove.",
+    "enums": {},
+    "booleans": [
+      "isDisabled",
+      "showValue"
+    ],
+    "hasErrorMessage": false
+  },
   "Heading": {
     "category": "Typography",
     "summary": "A page or section heading in the heading font, using the Figma type/heading styles.",

@@ -14,6 +14,7 @@ export * from './components/ColorField';
 export * from './components/ColorPicker';
 export * from './components/ColorPickerSwatch';
 export * from './components/ColorRangeSlider';
+export * from './components/GradientTrack';
 export * from './components/ColorSlider';
 export * from './components/ColorSwatch';
 export * from './components/ComboBox';
