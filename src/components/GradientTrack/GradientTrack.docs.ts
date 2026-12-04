@@ -26,7 +26,7 @@ export default defineComponentDocs({
     { part: 'Track', description: 'As ColorRangeSlider: a 16px pill with a border, painted with the gradient, each stop\'s color under its stop. Pressing it adds a stop (`copy` cursor).', required: true },
     { part: 'Stops', description: 'Square color thumbs (border/radius/md): the stop\'s color inside a white ring and a black border/width/mandatory outline, 28px (32px hovered, 36px while dragging).', required: true },
     { part: 'Selected stop', description: 'The stop the outside controls edit: 32px (34px hovered) with an outline 2px thicker (border/width/mandatory + primitives/border.width.2). No ring around it.', required: true },
-    { part: 'Remove button', description: 'A micro neutral outline IconButton (×), 4px above a selected stop that isn\'t the first or last. Hidden while dragging. The track keeps 36px above it for the button unless `reserveRemoveSpace={false}`.', required: false },
+    { part: 'Remove button', description: 'A micro neutral outline IconButton (×), 4px above a selected stop that isn\'t the first or last. Hidden while dragging. On touch screens its touch area is 44 × 34px and grows only sideways and up, never over the stop, and the stops sit above it, so a tap near a selected stop drags it rather than removing it. The track keeps 36px above it for the button unless `reserveRemoveSpace={false}`.', required: false },
   ],
 
   variants: {

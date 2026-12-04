@@ -111,6 +111,13 @@ export const RemoveStop: Story = {
     // Floating 4px above the selected stop, centered over it.
     await expect(Math.round(middle.top - button.bottom)).toBe(4);
     await expect(Math.abs(button.left + button.width / 2 - (middle.left + middle.width / 2))).toBeLessThan(1);
+    // Its touch area (shown on touch screens) grows up and sideways from its bottom edge, never down over the stop.
+    const area = getComputedStyle(remove, '::after');
+    await expect(area.bottom).toBe('0px');
+    await expect(area.height).toContain('34px');
+    // The stops are stacked above it, so an overlap goes to dragging, not removing.
+    const z = (el: Element) => Number(getComputedStyle(el).zIndex) || 0;
+    await expect(z(thumbOf(stopsOf(canvas)[1]!))).toBeGreaterThan(z(remove.parentElement!));
     await user.click(remove);
     await waitFor(() => expect(stopsOf(canvas)).toHaveLength(2));
     // The stop before it is selected and focused; ends can't be removed.

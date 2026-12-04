@@ -296,7 +296,14 @@ export function GradientTrack({
         {showRemove && (
           <div {...stylex.props(styles.removeLane)}>
             <div {...stylex.props(styles.removeAt)} style={{ insetInlineStart: `${(stops[current]?.offset ?? 0) * 100}%`, transform: `translateX(${direction === 'rtl' ? 50 : -50}%)` }}>
-              <IconButton size="micro" variant="outline" tone="neutral" aria-label={removeLabel(current + 1)} onPress={() => remove(current)}>
+              <IconButton
+                size="micro"
+                variant="outline"
+                tone="neutral"
+                aria-label={removeLabel(current + 1)}
+                onPress={() => remove(current)}
+                xstyle={styles.removeTarget}
+              >
                 <Icon name="x" />
               </IconButton>
             </div>
@@ -350,6 +357,19 @@ const styles = stylex.create({
     bottom: `calc(100% + ${ABOVE_TRACK} + ${spacing['2xs']})`,
     display: 'flex',
     pointerEvents: 'auto',
-    zIndex: 3,
+    // Under the stops (z-index 2): where their touch areas meet, the tap drags the stop rather than removing it.
+    zIndex: 1,
+  },
+  /*
+   * On touch screens the remove button's touch area grows sideways and upward only (44 × 34px), never down over the
+   * stop below it, so a tap meant to grab the selected stop can't remove it (and touch targets don't overlap).
+   */
+  removeTarget: {
+    '::after': {
+      top: 'auto',
+      bottom: 0,
+      height: 'max(100%, 34px)',
+      transform: 'translateX(-50%)',
+    },
   },
 });
