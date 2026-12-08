@@ -83,6 +83,15 @@ export const CustomContent: Story = {
       <SearchField label="Icon to clear" defaultValue="invoice" clearContent={<Icon name="trash" size="xsmall" />} clearLabel="Clear" />
       <SearchField label="Text to clear" defaultValue="invoice" clearContent="Clear" />
       <SearchField label="Text, disabled" defaultValue="invoice" clearContent="Clear" isDisabled />
+      <SearchField
+        label="Hand-drawn icon"
+        defaultValue="invoice"
+        icon={
+          <svg width="28" height="18" viewBox="0 0 28 18" fill="none" stroke="currentColor" strokeWidth="2">
+            <ellipse cx="14" cy="9" rx="13" ry="8" />
+          </svg>
+        }
+      />
     </div>
   ),
   play: async ({ canvas, canvasElement }) => {
@@ -101,6 +110,10 @@ export const CustomContent: Story = {
     await expect(Math.round(textClear!.getBoundingClientRect().height)).toBe(24);
     await expect(textClear!.getBoundingClientRect().width).toBeGreaterThan(30);
     await expect(getComputedStyle(textClear!.firstElementChild!).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    // A bigger drawing keeps its own size: the icon area grows to fit instead of squashing it.
+    const drawing = canvas.getByRole('searchbox', { name: 'Hand-drawn icon' }).parentElement!.querySelector('svg')!;
+    await expect(Math.round(drawing.getBoundingClientRect().width)).toBe(28);
+    await expect(Math.round(drawing.getBoundingClientRect().height)).toBe(18);
     // The box is still 40px tall.
     const textBox = canvas.getByRole('searchbox', { name: 'Text to clear' });
     await expect(Math.round(textBox.parentElement!.getBoundingClientRect().height)).toBe(40);

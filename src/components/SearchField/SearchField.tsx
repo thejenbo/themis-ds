@@ -161,8 +161,9 @@ export function SearchField({
 }
 
 const styles = stylex.create({
-  // The search icon starts the box, 8px before the text.
-  searchIcon: { marginInlineStart: 0, marginInlineEnd: spacing.xs },
+  // The search icon starts the box, 8px before the text. At least 20px, but it hugs a bigger icon or drawing
+  // instead of squashing it (Figma: the "Icon" slot).
+  searchIcon: { marginInlineStart: 0, marginInlineEnd: spacing.xs, width: 'auto', height: 'auto', minWidth: '1.25rem', minHeight: '1.25rem' },
   // The browser's own clear button would sit next to Themis's.
   input: {
     '::-webkit-search-cancel-button': { appearance: 'none' },

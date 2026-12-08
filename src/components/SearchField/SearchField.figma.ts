@@ -22,30 +22,44 @@ function attr(name: string, value: string): string {
 const box = base.type === 'INSTANCE' ? base.findInstance('Search Box', { traverseInstances: true }) : undefined
 const hideIcon = box && box.type === 'INSTANCE' ? box.getBoolean('searchIcon') === false : false
 
-// The Icon component's own template gives the icon's name (Code Connect id 'icon').
-function iconName(container: ReturnType<typeof instance.findInstance> | undefined, path: string): string | undefined {
-  if (!container || container.type !== 'INSTANCE') return undefined
-  const layer = container.findInstance(path, { traverseInstances: true })
-  if (!layer || layer.type !== 'INSTANCE') return undefined
-  const meta = layer.executeTemplate().metadata
+// The "Icon" and "Clear" slots. Slot contents are found by Code Connect id (getSlot is empty once nested), and the
+// Icon component's own template gives each icon's name. The Icon slot comes first in layer order.
+const icons =
+  box && box.type === 'INSTANCE'
+    ? box.findConnectedInstances((node) => node.codeConnectId() === 'icon', { traverseInstances: true })
+    : []
+const names = icons.map((layer) => {
+  const meta = layer.type === 'INSTANCE' ? layer.executeTemplate().metadata : undefined
   return meta && meta.props && typeof meta.props.name === 'string' ? meta.props.name : undefined
+})
+const clear = box && box.type === 'INSTANCE' ? box.findInstance('Clear Button', { traverseInstances: true }) : undefined
+const clearIsDefault = !!clear && clear.type === 'INSTANCE'
+const clearIsText = clearIsDefault && clear.getEnum('content', { icon: false, text: true }) === true
+
+// The last Icon belongs to the Clear slot when it holds one: the default button's x, or an Icon put there instead.
+const rest = names.slice()
+let clearIconName: string | undefined
+if (clearIsDefault) {
+  if (!clearIsText) rest.pop()
+} else if (rest.length > 1) {
+  clearIconName = rest.pop()
+}
+const startName = rest[0]
+
+let icon = ''
+if (!hideIcon) {
+  if (!startName) icon = ' icon={/* the Icon slot\'s drawing */}'
+  else if (startName !== 'search') icon = ` icon={<Icon name="${startName}" size="medium" />}`
 }
 
-// "icon" swap on the Search Box: anything but the search icon is written as `icon`.
-const startIcon = hideIcon ? undefined : iconName(box, 'Search Icon')
-const icon = startIcon && startIcon !== 'search' ? ` icon={<Icon name="${startIcon}" size="medium" />}` : ''
-
-// The exposed Clear Button: text, or an icon other than the x.
-const clear = box && box.type === 'INSTANCE' ? box.findInstance('Clear Button') : undefined
 let clearContent = ''
-if (clear && clear.type === 'INSTANCE') {
-  const content = clear.getEnum('content', { icon: 'icon', text: 'text' })
-  if (content === 'text') {
-    clearContent = attr('clearContent', clear.getString('clear text') || 'Clear')
-  } else {
-    const name = iconName(clear, 'Icons')
-    if (name && name !== 'x') clearContent = ` clearContent={<Icon name="${name}" size="xsmall" />} clearLabel="Clear"`
-  }
+if (clearIsText && clear && clear.type === 'INSTANCE') {
+  clearContent = attr('clearContent', clear.getString('clear text') || 'Clear')
+} else if (!clearIsDefault) {
+  // Something else in the Clear slot: an Icon goes in the round button; anything else needs writing by hand.
+  clearContent = clearIconName
+    ? ` clearContent={<Icon name="${clearIconName}" size="xsmall" />} clearLabel="Clear"`
+    : ' clearContent={/* the Clear slot */}'
 }
 
 const label = readText('label', 'Search')
@@ -59,7 +73,7 @@ export default {
   }${description ? attr('description', description) : ''}${hideIcon ? ' hideIcon' : ''}${icon}${clearContent}${state === 'errored' ? ' isInvalid' : ''}${
     errorMessage ? attr('errorMessage', errorMessage) : ''
   }${state === 'disabled' ? ' isDisabled' : ''} />`,
-  imports: icon || clearContent.includes('<Icon') ? ['import { Icon, SearchField } from "themis-ds"'] : ['import { SearchField } from "themis-ds"'],
+  imports: icon.includes('<Icon') || clearContent.includes('<Icon') ? ['import { Icon, SearchField } from "themis-ds"'] : ['import { SearchField } from "themis-ds"'],
   id: 'search-field',
   metadata: { nestable: true },
 }

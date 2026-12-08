@@ -295,6 +295,8 @@ export const Timer: Story = {
     // Hovering the toasts pauses the timer, and the strip with it.
     await userEvent.hover(toast);
     await waitFor(() => expect(getComputedStyle(strip).animationPlayState).toBe('paused'));
+    // The browser applies a pause on its next frame, so let that pass before measuring.
+    await new Promise((r) => setTimeout(r, 150));
     const pausedAt = bar().width;
     await new Promise((r) => setTimeout(r, 400));
     await expect(Math.abs(bar().width - pausedAt)).toBeLessThan(1);
