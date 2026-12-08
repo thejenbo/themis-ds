@@ -71,7 +71,12 @@ const preview: Preview = {
   parameters: {
     layout: 'fullscreen',
     controls: { expanded: true, sort: 'requiredFirst' },
-    docs: { page: ThemisDocsPage, toc: true, theme: docsTheme },
+    docs: {
+      page: ThemisDocsPage,
+      // Sections (h2) and their parts (h3). Headings inside stories are left out.
+      toc: { headingSelector: 'h2, h3', ignoreSelector: '.docs-story *, .sb-unstyled *, .skip-toc' },
+      theme: docsTheme,
+    },
     // Accessibility checks run on every story; violations fail `npm test`.
     a11y: { test: 'error' },
     options: {

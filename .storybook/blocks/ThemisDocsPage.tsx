@@ -3,7 +3,7 @@
  *
  * Renders the component's `<Name>.docs.ts` contract (passed as `parameters.themis`) in a fixed
  * order, so every page reads the same way for humans, and the DOM is predictable for agents
- * and the Figma sync. Section headings double as stable anchors (#usage, #anatomy, …).
+ * and the Figma sync. Section headings double as stable anchors (#usage, #anatomy, …), and every h2 and h3 has an id for the table of contents.
  */
 import { Controls, Description, Primary, Stories, Subtitle, Title, useOf } from '@storybook/addon-docs/blocks';
 import type { CSSProperties, ReactNode } from 'react';
@@ -50,8 +50,9 @@ function md(text: string): ReactNode {
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section id={id} data-themis-section={id}>
-      <h2>{title}</h2>
+    <section data-themis-section={id}>
+      {/* The id is on the heading, so the table of contents (h2 and h3, by id) can link to it. */}
+      <h2 id={id}>{title}</h2>
       {children}
     </section>
   );
@@ -78,11 +79,11 @@ function ThemisSections({ docs }: { docs: ComponentDocs }) {
       <Section id="usage" title="Usage">
         <div style={s.cols}>
           <div>
-            <h3>When to use</h3>
+            <h3 id="usage-when">When to use</h3>
             <ul>{docs.usage.whenToUse.map((x) => <li key={x}>{md(x)}</li>)}</ul>
           </div>
           <div>
-            <h3>When not to use</h3>
+            <h3 id="usage-when-not">When not to use</h3>
             <ul>
               {docs.usage.whenNotToUse.map((x) => (
                 <li key={x.scenario}>
@@ -98,7 +99,7 @@ function ThemisSections({ docs }: { docs: ComponentDocs }) {
       <Section id="variants" title="Variants">
         {Object.entries(docs.variants).map(([prop, values]) => (
           <div key={prop}>
-            <h3><code>{prop}</code></h3>
+            <h3 id={`variants-${prop}`}><code>{prop}</code></h3>
             <Table head={['Value', 'When to choose it']} rows={Object.entries(values).map(([v, d]) => [<code>{v}</code>, md(d)])} />
           </div>
         ))}
@@ -114,17 +115,17 @@ function ThemisSections({ docs }: { docs: ComponentDocs }) {
       <Section id="guidelines" title="Guidelines">
         <div style={s.cols}>
           <div>
-            <h3>✅ Do</h3>
+            <h3 id="guidelines-do">✅ Do</h3>
             <ul>{docs.guidelines.do.map((x) => <li key={x}>{md(x)}</li>)}</ul>
           </div>
           <div>
-            <h3>⛔ Don’t</h3>
+            <h3 id="guidelines-dont">⛔ Don’t</h3>
             <ul>{docs.guidelines.dont.map((x) => <li key={x}>{md(x)}</li>)}</ul>
           </div>
         </div>
         {docs.content && (
           <>
-            <h3>Content</h3>
+            <h3 id="guidelines-content">Content</h3>
             <ul>{docs.content.guidance.map((x) => <li key={x}>{md(x)}</li>)}</ul>
           </>
         )}
@@ -137,9 +138,9 @@ function ThemisSections({ docs }: { docs: ComponentDocs }) {
           </p>
         )}
         <ul>{docs.accessibility.providedByBase.map((x) => <li key={x}>{md(x)}</li>)}</ul>
-        <h3>Keyboard</h3>
+        <h3 id="accessibility-keyboard">Keyboard</h3>
         <Table head={['Keys', 'Action']} rows={docs.accessibility.keyboard.map((k) => [<kbd>{k.keys}</kbd>, md(k.action)])} />
-        <h3>Your responsibilities</h3>
+        <h3 id="accessibility-requirements">Your responsibilities</h3>
         <ul>{docs.accessibility.requirements.map((x) => <li key={x}>{md(x)}</li>)}</ul>
       </Section>
 
@@ -188,7 +189,7 @@ function ThemisSections({ docs }: { docs: ComponentDocs }) {
         />
         {docs.figma.differences?.length ? (
           <>
-            <h3>How code differs from Figma</h3>
+            <h3 id="figma-differences">How code differs from Figma</h3>
             <Table
               head={['Topic', 'Figma', 'Code', 'In Figma']}
               rows={docs.figma.differences.map((d) => [
@@ -234,7 +235,10 @@ export function ThemisDocsPage() {
       <Stories title="Examples" includePrimary={false} />
       <Section id="api" title="API reference">
         <p>All props, including those inherited from React Aria. Themis-specific props are listed first.</p>
-        <Controls />
+        {/* Wider than the text column on narrow screens: it scrolls sideways instead of running under the contents. */}
+        <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
+          <Controls />
+        </div>
       </Section>
     </>
   );
