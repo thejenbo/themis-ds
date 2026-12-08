@@ -90,3 +90,8 @@
   border-bottom-width: 2px;
   font-weight: 700;
 }
+
+/* The table of contents is hidden on pages with nothing to jump to (the Introduction landing page). */
+.sbdocs-toc--custom:not(:has(a)) {
+  display: none;
+}
