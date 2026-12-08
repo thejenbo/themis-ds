@@ -16,10 +16,12 @@ import {
 } from 'react-aria-components';
 
 import { color } from '../../tokens/colorTheme.stylex';
+import { font as fontTheme } from '../../tokens/fontTheme.stylex';
 import { border as radius } from '../../tokens/radius.stylex';
 import { spacing } from '../../tokens/spacing.stylex';
 import { color as system } from '../../tokens/system.stylex';
 import { duration, easing } from '../../tokens/motion.stylex';
+import { font } from '../../tokens/typography.stylex';
 import { focusRing } from '../../utils/focus-ring';
 import { interactiveCursor } from '../../utils/interactive-cursor';
 import { pressMotion } from '../../utils/press-motion';
@@ -38,8 +40,25 @@ interface SearchFieldBaseProps extends Omit<AriaSearchFieldProps, 'className' | 
   errorMessage?: ReactNode | ((validation: ValidationResult) => ReactNode);
   /** Text shown in the box while it's empty, e.g. "Button, inputs…". A hint, never a replacement for the label. */
   placeholder?: string;
-  /** Hide the search icon at the start of the box, e.g. when the label or the layout already says it's a search. */
+  /**
+   * The decorative icon at the start of the box, in place of the search icon, e.g. `<Icon name="folder" size="medium" />` for a
+   * file search. It's hidden from screen readers, so it mustn't be the only sign of what the field is for.
+   * @default <Icon name="search" />
+   */
+  icon?: ReactNode;
+  /** Hide the icon at the start of the box, e.g. when the label or the layout already says it's a search. */
   hideIcon?: boolean;
+  /**
+   * What the clear button shows. An icon (e.g. `<Icon name="trash" size="xsmall" />`) replaces the × in the round button; text
+   * (a string, e.g. "Clear") makes it a small text button instead.
+   * @default <Icon name="x" />
+   */
+  clearContent?: ReactNode;
+  /**
+   * The clear button's accessible name. Defaults to the visible text when `clearContent` is text, and otherwise to
+   * React Aria's translated "Clear search".
+   */
+  clearLabel?: string;
   /** Layout-only StyleX overrides (margin, flex, grid placement). Do not restyle colors or size. */
   xstyle?: stylex.StyleXStyles;
 }
@@ -53,10 +72,23 @@ export type SearchFieldProps = SearchFieldBaseProps &
   );
 
 /**
- * A text field for search terms: a search icon at the start, and a round clear button at the end once something's
- * typed. Escape clears it too, and Enter calls `onSubmit`. Built on React Aria `SearchField`, with the TextInput box.
+ * A text field for search terms: a search icon (or your own) at the start, and a clear button at the end once
+ * something's typed: a round ×, another icon, or text. Escape clears it too, and Enter calls `onSubmit`. Built on React Aria `SearchField`, with the TextInput box.
  */
-export function SearchField({ label, description, errorMessage, placeholder, hideIcon = false, xstyle, ...props }: SearchFieldProps) {
+export function SearchField({
+  label,
+  description,
+  errorMessage,
+  placeholder,
+  icon,
+  hideIcon = false,
+  clearContent,
+  clearLabel,
+  xstyle,
+  ...props
+}: SearchFieldProps) {
+  // Text gets a text button; anything else (an icon) goes in the round one.
+  const clearText = typeof clearContent === 'string' || typeof clearContent === 'number';
   return (
     <AriaSearchField {...props} {...racStyles<SearchFieldRenderProps>(() => [fieldStyles.field, xstyle])}>
       {({ isEmpty, isDisabled }) => (
@@ -76,14 +108,19 @@ export function SearchField({ label, description, errorMessage, placeholder, hid
           >
             {!hideIcon && (
               <span aria-hidden="true" {...stylex.props(fieldStyles.icon, styles.searchIcon)}>
-                <Icon name="search" size="medium" />
+                {icon ?? <Icon name="search" size="medium" />}
               </span>
             )}
             <Input placeholder={placeholder} {...stylex.props(fieldStyles.input, styles.input, isDisabled && fieldStyles.inputDisabled)} />
-            {/* React Aria labels it ("Clear search") and keeps it out of the tab order: Escape clears from the keyboard. */}
+            {/*
+              React Aria labels it ("Clear search") and keeps it out of the tab order: Escape clears from the keyboard.
+              Visible text names it instead, so the name matches what's on screen.
+            */}
             <Button
+              aria-label={clearLabel ?? (clearText ? String(clearContent) : undefined)}
               {...racStyles<ButtonRenderProps>((b) => [
                 styles.clear,
+                clearText && styles.clearForText,
                 isEmpty && styles.clearHidden,
                 touchTarget.area,
                 b.isDisabled ? interactiveCursor.disabled : interactiveCursor.enabled,
@@ -93,14 +130,18 @@ export function SearchField({ label, description, errorMessage, placeholder, hid
                 <span
                   aria-hidden="true"
                   {...stylex.props(
-                    styles.clearSurface,
-                    isHovered && !clearDisabled && styles.clearSurfaceHovered,
-                    clearDisabled && styles.clearSurfaceDisabled,
+                    ...(clearText
+                      ? [styles.clearText, isHovered && !clearDisabled && styles.clearTextHovered, clearDisabled && styles.clearTextDisabled]
+                      : [
+                          styles.clearSurface,
+                          isHovered && !clearDisabled && styles.clearSurfaceHovered,
+                          clearDisabled && styles.clearSurfaceDisabled,
+                        ]),
                     pressMotion.base,
                     isPressed && !clearDisabled && pressMotion.pressed,
                   )}
                 >
-                  <Icon name="x" size="xsmall" />
+                  {clearContent ?? <Icon name="x" size="xsmall" />}
                 </span>
               )}
             </Button>
@@ -142,6 +183,8 @@ const styles = stylex.create({
     backgroundColor: 'transparent',
     outline: 'none',
   },
+  // Text: as wide as its words, and taller, for an easier target.
+  clearForText: { width: 'auto', height: '1.5rem' },
   // Gone until there's something to clear, without moving the text.
   clearHidden: { visibility: 'hidden' },
   // A filled circle in background-inverse with the X in text-inverse, like a filled IconButton.
@@ -160,4 +203,23 @@ const styles = stylex.create({
   },
   clearSurfaceHovered: { backgroundColor: color.backgroundInverseHover },
   clearSurfaceDisabled: { backgroundColor: system.backgroundDisabledDefault, color: system.textDisabledInverse },
+  // Text: a subtle button (label style, no fill until hovered), 4px either side of the words.
+  clearText: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    height: '100%',
+    paddingInline: spacing['2xs'],
+    borderRadius: radius.radiusSm,
+    color: color.text,
+    fontFamily: fontTheme.familyBody,
+    fontSize: font.sizeLabel,
+    lineHeight: font.lineHeightLabel,
+    fontWeight: font.weightSemibold,
+    whiteSpace: 'nowrap',
+    transitionProperty: 'background-color, transform',
+    transitionDuration: { default: duration.fast, '@media (prefers-reduced-motion: reduce)': '0s' },
+    transitionTimingFunction: easing.standard,
+  },
+  clearTextHovered: { backgroundColor: color.backgroundHover },
+  clearTextDisabled: { color: system.textDisabledDefault },
 });

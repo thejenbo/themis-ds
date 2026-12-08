@@ -204,7 +204,8 @@
       "text": "colorTheme/color.text",
       "surface": "colorTheme/color.background",
       "usedBy": [
-        "Button/IconButton neutral outline and subtle hover"
+        "Button/IconButton neutral outline and subtle hover",
+        "SearchField text clear button hover"
       ],
       "overlay": "colorTheme/color.background-hover"
     },

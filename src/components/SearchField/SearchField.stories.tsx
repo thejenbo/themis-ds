@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor } from 'storybook/test';
 
+import { Icon } from '../Icon';
 import { SearchField } from './SearchField';
 import docs from './SearchField.docs';
 
@@ -68,5 +69,43 @@ export const States: Story = {
     const noIconBox = canvas.getByRole('searchbox', { name: 'Without the icon' }).parentElement!;
     const withoutIcon = canvas.getByRole('searchbox', { name: 'Without the icon' }).getBoundingClientRect().left - noIconBox.getBoundingClientRect().left;
     await expect(withIcon).toBeGreaterThan(withoutIcon + 20);
+  },
+};
+
+/**
+ * Your own content: `icon` replaces the search icon, and `clearContent` the ×. An icon stays in the round button;
+ * text ("Clear") becomes a small text button, named by its words.
+ */
+export const CustomContent: Story = {
+  render: () => (
+    <div style={{ display: 'grid', gap: 24, maxWidth: 320 }}>
+      <SearchField label="Find a file" defaultValue="invoice" icon={<Icon name="folder" size="medium" />} />
+      <SearchField label="Icon to clear" defaultValue="invoice" clearContent={<Icon name="trash" size="xsmall" />} clearLabel="Clear" />
+      <SearchField label="Text to clear" defaultValue="invoice" clearContent="Clear" />
+      <SearchField label="Text, disabled" defaultValue="invoice" clearContent="Clear" isDisabled />
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    // The custom icon takes the search icon's place.
+    const fileBox = canvas.getByRole('searchbox', { name: 'Find a file' }).parentElement!;
+    await expect(fileBox.querySelector('[data-themis-icon="folder"]')).not.toBeNull();
+    await expect(fileBox.querySelector('[data-themis-icon="search"]')).toBeNull();
+    // An icon keeps the 20px round button, with the name given.
+    const [, iconClear, textClear] = Array.from(canvasElement.querySelectorAll('button'));
+    await expect(iconClear).toHaveAttribute('aria-label', 'Clear');
+    await expect(iconClear!.querySelector('[data-themis-icon="trash"]')).not.toBeNull();
+    await expect(Math.round(iconClear!.getBoundingClientRect().width)).toBe(20);
+    // Text: a 24px text button as wide as its words, named by them, with no fill until hovered.
+    await expect(textClear).toHaveAccessibleName('Clear');
+    await expect(textClear).toHaveTextContent('Clear');
+    await expect(Math.round(textClear!.getBoundingClientRect().height)).toBe(24);
+    await expect(textClear!.getBoundingClientRect().width).toBeGreaterThan(30);
+    await expect(getComputedStyle(textClear!.firstElementChild!).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    // The box is still 40px tall.
+    const textBox = canvas.getByRole('searchbox', { name: 'Text to clear' });
+    await expect(Math.round(textBox.parentElement!.getBoundingClientRect().height)).toBe(40);
+    await userEvent.click(textClear!);
+    await expect(textBox).toHaveValue('');
+    await expect(textBox).toHaveFocus();
   },
 };

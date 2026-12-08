@@ -17,6 +17,9 @@ const hasHeading = instance.getEnum('heading', { true: true, false: false })
 const hasIcon = instance.getEnum('icon', { true: true, false: false })
 const hasClose = instance.getEnum('close button', { true: true, false: false })
 const hasAction = instance.getEnum('action button', { true: true, false: false })
+const hasMessage = instance.getBoolean('message')
+const hasRich = instance.getBoolean('rich content')
+const hasTimer = instance.getBoolean('timer')
 
 const title = instance.getString('Heading')
 const description = instance.getString('Content')
@@ -31,10 +34,12 @@ if (!hasIcon && tone !== 'brand') iconOption = '\n  icon: false,'
 if (hasIcon && tone === 'brand') iconOption = '\n  icon: true,'
 
 export default {
-  example: figma.code`toast.show({${tone ? `\n  tone: ${JSON.stringify(tone)},` : ''}${hasHeading ? `\n  title: ${JSON.stringify(title)},` : ''}
-  description: ${JSON.stringify(description)},${iconOption}${
+  example: figma.code`toast.show({${tone ? `\n  tone: ${JSON.stringify(tone)},` : ''}${hasHeading ? `\n  title: ${JSON.stringify(title)},` : ''}${
+    !hasHeading || hasMessage ? `\n  description: ${JSON.stringify(description)},` : ''}${
+    hasRich ? '\n  children: <>{/* the Rich Content slot: more text, a picture, a list */}</>,' : ''
+  }${iconOption}${
     hasAction ? `\n  action: { label: ${JSON.stringify(actionLabel)}, onAction: () => {} },` : ''
-  }${hasClose ? '' : '\n  showCloseButton: false,'}
+  }${hasClose ? '' : '\n  showCloseButton: false,'}${hasTimer ? '\n  showTimer: true,' : ''}
 })`,
   imports: ['import { toast } from "themis-ds"'],
   id: 'toast',

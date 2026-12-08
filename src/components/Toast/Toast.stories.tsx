@@ -5,6 +5,7 @@ import { expect, fn, userEvent, waitFor } from 'storybook/test';
 import { ThemeProvider } from '../../theme/ThemeProvider';
 import { collectionModes } from '../../tokens/themes';
 import { Button } from '../Button';
+import { Text } from '../Text';
 import {
   createToastQueue,
   Toast,
@@ -68,6 +69,8 @@ const meta = {
     description: { control: 'text' },
     icon: { control: 'boolean' },
     action: { control: false },
+    children: { control: false },
+    showTimer: { control: 'boolean' },
   },
 } satisfies Meta<typeof Toast>;
 
@@ -202,6 +205,123 @@ export const TopOffset: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Show under the header' }));
     const toast = await canvas.findByRole('alertdialog', { name: /Changes saved/ });
     await expect(Math.round(toast.getBoundingClientRect().top)).toBe(64 + 24);
+  },
+};
+
+/** A thumbnail for the rich content story: a soft gradient standing in for a picture. */
+function Thumbnail() {
+  return (
+    <div
+      role="img"
+      aria-label="Sunflower field, colored in yellows and greens"
+      style={{
+        width: '100%',
+        height: 96,
+        borderRadius: 6,
+        border: '2px solid',
+        background: 'linear-gradient(135deg, hsl(48, 95%, 60%), hsl(30, 90%, 55%) 45%, hsl(120, 45%, 45%))',
+      }}
+    />
+  );
+}
+
+const richContent = (
+  <>
+    <Thumbnail />
+    <Text as="span" variant="label">
+      Sunflower field
+    </Text>
+    <Text as="span" variant="caption">
+      Page 12 of Summer garden · 2.4 MB
+    </Text>
+  </>
+);
+
+/**
+ * Rich content: `children` go below the heading and message, stacked 4px apart: here a picture and two more lines
+ * of text. The message is optional when there's a heading.
+ */
+export const RichContent: Story = {
+  args: { tone: 'success', title: 'Saved to your gallery', description: undefined, showTimer: true },
+  render: (args) => (
+    <Demo options={{ ...args, children: richContent, timeout: 8000 }}>
+      <ToastPreview id="rich" {...args}>
+        {richContent}
+      </ToastPreview>
+    </Demo>
+  ),
+  play: async ({ canvas }) => {
+    const toast = canvas.getByRole('alertdialog', { name: 'Success: Saved to your gallery' });
+    // Read with the toast (it's inside the alert), stacked 4px apart under the heading.
+    const alert = toast.querySelector('[role="alert"]')!;
+    const picture = canvas.getByRole('img', { name: /sunflower field/i });
+    await expect(alert).toContainElement(picture);
+    const name = canvas.getByText('Sunflower field');
+    const details = canvas.getByText(/Page 12/);
+    await expect(Math.round(details.getBoundingClientRect().top - name.getBoundingClientRect().bottom)).toBe(4);
+    await expect(Math.round(name.getBoundingClientRect().top - picture.getBoundingClientRect().bottom)).toBe(4);
+    // No message, so nothing describes it beyond its content.
+    await expect(toast.querySelector('[slot="description"]')).toBeNull();
+  },
+};
+
+/**
+ * `showTimer`: a 4px strip along the bottom drains as the toast's time runs out. It's brand on info and brand
+ * toasts and the status color on the others, and it stops while the pointer is over the toasts or focus is in them,
+ * as the timer does. Hover a toast to see it pause.
+ */
+export const Timer: Story = {
+  args: { tone: 'brand', title: 'Page exported', description: 'It\'s in your downloads.', showTimer: true, showCloseButton: false },
+  render: (args) => (
+    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      {TONES.filter((t) => t !== 'danger').map((tone) => (
+        <Demo key={tone} label={tone} options={{ ...args, tone, timeout: 8000 }} />
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'brand' }));
+    const toast = await canvas.findByRole('alertdialog', { name: 'Page exported' });
+    const strip = toast.querySelector('[data-themis-toast-timer] > span') as HTMLElement;
+    await expect(strip).not.toBeNull();
+    // 4px tall, at the bottom inside the 2px border, in the brand color, drained over the 8 seconds.
+    const box = toast.getBoundingClientRect();
+    const bar = () => strip.getBoundingClientRect();
+    await expect(Math.round(bar().height)).toBe(4);
+    await expect(Math.round(box.bottom - bar().bottom)).toBe(2);
+    await expect(getComputedStyle(strip).backgroundColor).toBe('rgb(116, 6, 235)');
+    await expect(getComputedStyle(strip).animationDuration).toBe('8s');
+    await waitFor(() => expect(bar().width).toBeLessThan(box.width - 20));
+    // Hovering the toasts pauses the timer, and the strip with it.
+    await userEvent.hover(toast);
+    await waitFor(() => expect(getComputedStyle(strip).animationPlayState).toBe('paused'));
+    const pausedAt = bar().width;
+    await new Promise((r) => setTimeout(r, 400));
+    await expect(Math.abs(bar().width - pausedAt)).toBeLessThan(1);
+    await userEvent.unhover(toast);
+    await waitFor(() => expect(getComputedStyle(strip).animationPlayState).toBe('running'));
+    await waitFor(() => expect(bar().width).toBeLessThan(pausedAt - 5));
+  },
+};
+
+/** Interaction test: no strip without `showTimer`, or on a toast that stays until closed. */
+export const NoTimer: Story = {
+  tags: ['test-only', '!autodocs'],
+  args: { showTimer: true },
+  render: (args) => {
+    // One region: first a toast with no timeout, then one that didn't ask for the strip.
+    let n = 0;
+    return <Demo options={() => (n++ === 0 ? { ...args, timeout: null } : { ...args, showTimer: false, title: 'Plain' })} />;
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Show toast' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Show toast' }));
+    const toasts = await waitFor(() => {
+      const all = canvas.getAllByRole('alertdialog');
+      expect(all).toHaveLength(2);
+      return all;
+    });
+    for (const t of toasts) await expect(t.querySelector('[data-themis-toast-timer]')).toBeNull();
   },
 };
 

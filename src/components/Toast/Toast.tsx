@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { createContext, type CSSProperties, type ReactNode, useContext } from 'react';
+import { createContext, type CSSProperties, type ReactNode, useContext, useEffect, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import {
   Text,
@@ -52,10 +52,16 @@ export interface ToastProps {
    * @default 'info'
    */
   tone?: ToastTone;
-  /** Short heading, e.g. "Changes saved". Shown in the tone color. */
+  /** Short heading, e.g. "Changes saved". Shown in the tone color. A toast needs a `title`, a `description` or both. */
   title?: ReactNode;
-  /** The message. If there is no `title`, this is also the toast's accessible name. */
-  description: ReactNode;
+  /** The message, as text. If there is no `title`, this is also the toast's accessible name. */
+  description?: ReactNode;
+  /**
+   * Anything else, below the heading and message: more lines of text (Themis `Text`), an image, a list, a progress
+   * bar. Stacked 4px apart, in the message's text style. It's read aloud with the toast, so give images `alt` text
+   * (or hide decorative ones) and keep it short.
+   */
+  children?: ReactNode;
   /**
    * Status icon before the first line. `true` shows the tone's built-in icon, `false` hides it, or pass your
    * own decorative icon.
@@ -70,6 +76,12 @@ export interface ToastProps {
    * @default true
    */
   showCloseButton?: boolean;
+  /**
+   * A thin strip along the bottom that drains as the toast's time runs out, so people can see how long it will
+   * stay. It pauses with the timer while the toasts are hovered or focused. Only shown on toasts with a `timeout`.
+   * @default false
+   */
+  showTimer?: boolean;
 }
 
 export interface ToastOptions extends ToastProps {
@@ -105,7 +117,13 @@ export interface ToastQueueOptions {
   maxVisibleToasts?: number;
 }
 
-const queues = new WeakMap<ToastQueue, AriaToastQueue<ToastContent>>();
+/** React Aria's queue, plus whether its timers are paused, which the timer strips follow. */
+interface QueueEntry {
+  queue: AriaToastQueue<ToastContent>;
+  isPaused: () => boolean;
+  subscribePaused: (listener: () => void) => () => void;
+}
+const queues = new WeakMap<ToastQueue, QueueEntry>();
 
 /**
  * Creates a queue of toasts. Most apps use the shared `toast` queue instead; create your own only when a part
@@ -124,6 +142,23 @@ export function createToastQueue({ maxVisibleToasts = 3 }: ToastQueueOptions = {
       }
     },
   });
+  // The region pauses and resumes every timer at once (hover or focus); remember which, for the timer strips.
+  let paused = false;
+  const listeners = new Set<() => void>();
+  const setPaused = (value: boolean) => {
+    paused = value;
+    for (const listener of listeners) listener();
+  };
+  const pauseAll = queue.pauseAll.bind(queue);
+  const resumeAll = queue.resumeAll.bind(queue);
+  queue.pauseAll = () => {
+    pauseAll();
+    setPaused(true);
+  };
+  queue.resumeAll = () => {
+    resumeAll();
+    setPaused(false);
+  };
   const api: ToastQueue = {
     show({ timeout, onClose, showCloseButton, ...content }) {
       const autoTimeout = content.tone === 'danger' || content.action ? null : MIN_TOAST_TIMEOUT;
@@ -137,7 +172,14 @@ export function createToastQueue({ maxVisibleToasts = 3 }: ToastQueueOptions = {
     close: (key) => queue.close(key),
     clear: () => queue.clear(),
   };
-  queues.set(api, queue);
+  queues.set(api, {
+    queue,
+    isPaused: () => paused,
+    subscribePaused: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  });
   return api;
 }
 
@@ -158,6 +200,7 @@ interface RegionContextValue {
   closeLabel: string;
   statusLabels: ToastStatusLabels;
   from: 'top' | 'bottom';
+  isPaused: () => boolean;
 }
 const RegionContext = createContext<RegionContextValue | null>(null);
 
@@ -209,8 +252,15 @@ export function ToastRegion({
   statusLabels = defaultStatusLabels,
   topOffset,
 }: ToastRegionProps) {
-  const ariaQueue = queues.get(queue);
-  if (!ariaQueue) throw new Error('ToastRegion: `queue` must come from createToastQueue().');
+  const entry = queues.get(queue);
+  if (!entry) throw new Error('ToastRegion: `queue` must come from createToastQueue().');
+  const { queue: ariaQueue, isPaused, subscribePaused } = entry;
+  const paused = useSyncExternalStore(subscribePaused, isPaused, isPaused);
+  const regionStyle = {
+    ...(topOffset ? { '--themis-toast-top-offset': topOffset } : {}),
+    // The timer strips stop and start with the timers.
+    ...(paused ? { '--themis-toast-timer-state': 'paused' } : {}),
+  } as CSSProperties;
   const from = placement.startsWith('top') ? 'top' : 'bottom';
   return (
     <>
@@ -222,10 +272,10 @@ export function ToastRegion({
         queue={ariaQueue}
         aria-label={ariaLabel}
         {...stylex.props(styles.region, regionPlacement[placement])}
-        style={topOffset ? ({ '--themis-toast-top-offset': topOffset } as CSSProperties) : undefined}
+        style={regionStyle}
       >
         {({ toast: queued }) => (
-          <RegionContext.Provider value={{ queued, close: () => ariaQueue.close(queued.key), closeLabel, statusLabels, from }}>
+          <RegionContext.Provider value={{ queued, close: () => ariaQueue.close(queued.key), closeLabel, statusLabels, from, isPaused }}>
             <Toast {...queued.content} />
           </RegionContext.Provider>
         )}
@@ -246,12 +296,14 @@ const previewState: ToastState<ToastContent> = {
  * Internal: renders a toast in place, outside a region, for the docs gallery and visual tests.
  * Not exported from the package; apps use `toast.show()`.
  */
-export function ToastPreview(props: ToastProps & { id: string }) {
-  const { id, ...content } = props;
-  const queued = { key: `_preview-${id}`, content: { ...content, showCloseButton: content.showCloseButton ?? true } };
+export function ToastPreview(props: ToastProps & { id: string; timeout?: number }) {
+  const { id, timeout, ...content } = props;
+  const queued = { key: `_preview-${id}`, timeout, content: { ...content, showCloseButton: content.showCloseButton ?? true } };
   return (
     <AriaToastStateContext.Provider value={previewState}>
-      <RegionContext.Provider value={{ queued, close: () => {}, closeLabel: 'Close', statusLabels: defaultStatusLabels, from: 'bottom' }}>
+      <RegionContext.Provider
+        value={{ queued, close: () => {}, closeLabel: 'Close', statusLabels: defaultStatusLabels, from: 'bottom', isPaused: () => false }}
+      >
         <Toast {...content} />
       </RegionContext.Provider>
     </AriaToastStateContext.Provider>
@@ -271,10 +323,15 @@ const closeTone: Record<ToastTone, ButtonTone> = {
  * show one with `toast.show({ ... })` and it appears in the `ToastRegion`. The props here are the options
  * `toast.show` accepts (plus `timeout` and `onClose`).
  */
-export function Toast({ tone = 'info', title, description, icon, action, showCloseButton = true }: ToastProps) {
+export function Toast({ tone = 'info', title, description, children, icon, action, showCloseButton = true, showTimer = false }: ToastProps) {
   const region = useContext(RegionContext);
   if (!region) throw new Error('Toast: show toasts with toast.show() and render a <ToastRegion />.');
-  const { queued, close, closeLabel, statusLabels, from } = region;
+  const { queued, close, closeLabel, statusLabels, from, isPaused } = region;
+  // React Aria starts a toast's timer when it appears, even while the region is hovered or focused. Pause it then,
+  // so it waits like the others (and its timer strip, which is paused, stays in step). Runs after React Aria's start.
+  useEffect(() => {
+    if (isPaused()) queued.timer?.pause();
+  }, [queued.timer, isPaused]);
   const iconNode = icon === true || (icon === undefined && tone !== 'brand') ? <Icon name={statusIcons[tone]} /> : icon || null;
   const status = statusLabels[tone];
   const prefix = status ? <span {...stylex.props(styles.visuallyHidden)}>{`${status}: `}</span> : null;
@@ -312,9 +369,11 @@ export function Toast({ tone = 'info', title, description, icon, action, showClo
                   {title}
                 </Text>
               </span>
-              <Text slot="description" {...stylex.props(styles.description)}>
-                {description}
-              </Text>
+              {description != null && (
+                <Text slot="description" {...stylex.props(styles.description)}>
+                  {description}
+                </Text>
+              )}
             </>
           ) : (
             <span {...stylex.props(styles.line)}>
@@ -326,6 +385,7 @@ export function Toast({ tone = 'info', title, description, icon, action, showClo
               </Text>
             </span>
           )}
+          {children != null && <div {...stylex.props(styles.description, styles.rich)}>{children}</div>}
         </AriaToastContent>
         {action && (
           <Button
@@ -349,6 +409,14 @@ export function Toast({ tone = 'info', title, description, icon, action, showClo
           </span>
         )}
       </span>
+      {showTimer && queued.timeout != null && (
+        <span aria-hidden="true" data-themis-toast-timer="" {...stylex.props(styles.timerTrack)}>
+          <span
+            {...stylex.props(styles.timer, timerFill[tone])}
+            style={{ animationDuration: `${queued.timeout}ms` }}
+          />
+        </span>
+      )}
     </AriaToast>
   );
 }
@@ -361,6 +429,8 @@ const statusIcons: Record<ToastTone, IconName> = {
   warning: 'triangle-alert',
   success: 'circle-check',
 };
+
+const drain = stylex.keyframes({ from: { width: '100%' }, to: { width: '0%' } });
 
 // Same breakpoint as the typography tokens' mobile mode.
 const NARROW = '@media (width < 48em)';
@@ -436,7 +506,29 @@ const styles = stylex.create({
     lineHeight: font.lineHeightSm,
     fontWeight: font.weightRegular,
   },
+  // children: stacked 4px apart, as wide as the text column.
+  rich: { display: 'flex', flexDirection: 'column', gap: spacing['2xs'], minWidth: 0 },
   action: { flexShrink: 0 },
+  // The timer strip's clip: the inside of the border, with its rounded corners.
+  timerTrack: {
+    position: 'absolute',
+    inset: borderWidth.widthMandatory,
+    borderRadius: `max(0px, calc(${radius.radiusMd} - ${borderWidth.widthMandatory}))`,
+    overflow: 'hidden',
+    pointerEvents: 'none',
+  },
+  // 4px along the bottom, inside the border, draining from the end towards the start over the timeout.
+  timer: {
+    position: 'absolute',
+    insetInlineStart: 0,
+    bottom: 0,
+    width: '100%',
+    height: spacing['2xs'],
+    animationName: drain,
+    animationTimingFunction: 'linear',
+    animationFillMode: 'forwards',
+    animationPlayState: 'var(--themis-toast-timer-state, running)',
+  },
   // Figma "Close Button Alignment": as tall as the row, with the × at the top, level with the heading.
   closeSlot: { flexShrink: 0, alignSelf: 'stretch', display: 'flex', alignItems: 'flex-start' },
   // One-line toasts: the × is centered on the text, which the row centers too (Figma has it 4px higher).
@@ -471,6 +563,15 @@ const toastBorders = stylex.create({
   danger: { '::after': { borderColor: color.stateError } },
   warning: { '::after': { borderColor: color.stateWarning } },
   success: { '::after': { borderColor: color.stateSuccess } },
+});
+
+/** Timer strip: brand on info and brand toasts; the status color (as the border) on the others. */
+const timerFill = stylex.create({
+  info: { backgroundColor: color.brand },
+  brand: { backgroundColor: color.brand },
+  danger: { backgroundColor: color.stateError },
+  warning: { backgroundColor: color.stateWarning },
+  success: { backgroundColor: color.stateSuccess },
 });
 
 /** Heading and icon color. */

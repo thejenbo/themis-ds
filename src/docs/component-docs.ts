@@ -13,7 +13,7 @@
 
 export type ComponentStatus = 'draft' | 'beta' | 'stable' | 'deprecated';
 
-export type FigmaPropertyType = 'VARIANT' | 'BOOLEAN' | 'TEXT' | 'INSTANCE_SWAP';
+export type FigmaPropertyType = 'VARIANT' | 'BOOLEAN' | 'TEXT' | 'INSTANCE_SWAP' | 'SLOT';
 
 export interface FigmaPropertyMapping {
   /** Exact property name in the Figma component set, e.g. "Variant" or "Is disabled". */

@@ -597,7 +597,7 @@
   },
   "SearchField": {
     "category": "Inputs",
-    "summary": "A text field for search terms, with a search icon and a round button that clears what was typed.",
+    "summary": "A text field for search terms, with a search icon and a button that clears what was typed. Both can show your own content.",
     "enums": {},
     "booleans": [
       "hideIcon",
@@ -761,7 +761,8 @@
       }
     },
     "booleans": [
-      "showCloseButton"
+      "showCloseButton",
+      "showTimer"
     ],
     "hasErrorMessage": false
   },
