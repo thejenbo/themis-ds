@@ -34,13 +34,12 @@ const names = icons.map((layer) => {
 })
 const clear = box && box.type === 'INSTANCE' ? box.findInstance('Clear Button', { traverseInstances: true }) : undefined
 const clearIsDefault = !!clear && clear.type === 'INSTANCE'
-const clearIsText = clearIsDefault && clear.getEnum('content', { icon: false, text: true }) === true
 
 // The last Icon belongs to the Clear slot when it holds one: the default button's x, or an Icon put there instead.
 const rest = names.slice()
 let clearIconName: string | undefined
 if (clearIsDefault) {
-  if (!clearIsText) rest.pop()
+  rest.pop()
 } else if (rest.length > 1) {
   clearIconName = rest.pop()
 }
@@ -53,10 +52,9 @@ if (!hideIcon) {
 }
 
 let clearContent = ''
-if (clearIsText && clear && clear.type === 'INSTANCE') {
-  clearContent = attr('clearContent', clear.getString('clear text') || 'Clear')
-} else if (!clearIsDefault) {
-  // Something else in the Clear slot: an Icon goes in the round button; anything else needs writing by hand.
+if (!clearIsDefault) {
+  // Something else in the Clear slot: an Icon goes in the round button; anything else (e.g. "Clear" text) needs
+  // writing by hand: clearContent="Clear" for a text button.
   clearContent = clearIconName
     ? ` clearContent={<Icon name="${clearIconName}" size="xsmall" />} clearLabel="Clear"`
     : ' clearContent={/* the Clear slot */}'

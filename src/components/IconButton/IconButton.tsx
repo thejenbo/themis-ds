@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import {
   Button as AriaButton,
   type ButtonProps as AriaButtonProps,
@@ -34,6 +34,8 @@ export type IconButtonSize = ButtonSize;
 export type IconButtonTone = ButtonTone | 'neutral-inverse';
 
 interface IconButtonBaseProps extends Omit<AriaButtonProps, 'className' | 'style' | 'children' | 'aria-label'> {
+  /** The `<button>` element, e.g. for a DismissableTooltip's `triggerRef`. */
+  ref?: Ref<HTMLButtonElement>;
   /**
    * Accessible name, announced by screen readers. Required: the button has no visible text, so this is the
    * only way assistive technology knows what it does. Describe the action, e.g. "Delete project".

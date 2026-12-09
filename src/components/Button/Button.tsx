@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import {
   Button as AriaButton,
   type ButtonProps as AriaButtonProps,
@@ -29,6 +29,8 @@ import {
 export type { ButtonSize, ButtonTone, ButtonVariant };
 
 export interface ButtonProps extends Omit<AriaButtonProps, 'className' | 'style'> {
+  /** The `<button>` element, e.g. for a DismissableTooltip's `triggerRef`. */
+  ref?: Ref<HTMLButtonElement>;
   /**
    * Visual emphasis.
    * `default`: filled, for the main action in a region.

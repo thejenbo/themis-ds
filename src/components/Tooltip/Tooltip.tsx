@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useId, useInteractOutside, useOverlayPosition } from 'react-aria';
 import {
   OverlayArrow,
   TooltipContext,
@@ -22,6 +23,8 @@ import { dropShadow } from '../../tokens/shadows.stylex';
 import { spacing } from '../../tokens/spacing.stylex';
 import { font } from '../../tokens/typography.stylex';
 import { racStyles } from '../../utils/stylex-rac';
+import { Icon } from '../Icon';
+import { IconButton } from '../IconButton';
 
 export type TooltipPlacement =
   | 'top'
@@ -88,27 +91,14 @@ const GAP = 4;
 export function Tooltip({ children, title, placement = 'top', xstyle, ...props }: TooltipProps) {
   const ref = useRef<HTMLDivElement>(null);
   const triggerRef = useSlottedContext(TooltipContext)?.triggerRef;
-  const { direction } = useLocale();
-  // The box's corner radius in px, once it's on the page (the theme sets it).
-  const [corner, setCorner] = useState(0);
-  useLayoutEffect(() => {
-    if (ref.current) setCorner(parseFloat(getComputedStyle(ref.current).borderTopLeftRadius) || 0);
-  });
-  const [, align] = placement.split(' ') as [string, 'start' | 'end' | undefined];
-  const isVertical = placement.startsWith('top') || placement.startsWith('bottom');
-  // Above or below, the arrow stays off the rounded corners. With start or end, the box moves out past the trigger's
-  // edge just enough for that, so the arrow still points at the trigger's middle and every corner keeps its radius.
-  const edge = isVertical ? Math.max(ARROW_EDGE, corner) : ARROW_EDGE;
-  const triggerSize = triggerRef?.current?.getBoundingClientRect().width ?? 0;
-  const shift = align && isVertical ? Math.max(0, edge + ARROW_HALF - triggerSize / 2) : 0;
-  const towardStart = (align === 'start') === (direction === 'ltr');
+  const { edge, crossOffset } = useArrowGeometry(ref, triggerRef, placement);
   return (
     <AriaTooltip
       {...props}
       ref={ref}
       placement={placement}
       offset={ARROW_OUT + GAP}
-      crossOffset={towardStart ? -shift : shift}
+      crossOffset={crossOffset}
       containerPadding={16}
       arrowBoundaryOffset={edge}
       {...racStyles<TooltipRenderProps>((s) => [
@@ -126,6 +116,210 @@ export function Tooltip({ children, title, placement = 'top', xstyle, ...props }
       {title != null && <span {...stylex.props(styles.title)}>{title}</span>}
       <span {...stylex.props(styles.text)}>{children}</span>
     </AriaTooltip>
+  );
+}
+
+/**
+ * Where the arrow may sit and how far to shift the box for it. Above or below, the arrow stays off the rounded
+ * corners. With start or end, the box moves out past the trigger's edge just enough for that, so the arrow still
+ * points at the trigger's middle and every corner keeps its radius.
+ */
+function useArrowGeometry(ref: RefObject<HTMLElement | null>, triggerRef: RefObject<Element | null> | undefined, placement: TooltipPlacement) {
+  const { direction } = useLocale();
+  // The box's corner radius in px, once it's on the page (the theme sets it).
+  const [corner, setCorner] = useState(0);
+  useLayoutEffect(() => {
+    if (ref.current) setCorner(parseFloat(getComputedStyle(ref.current).borderTopLeftRadius) || 0);
+  });
+  const [, align] = placement.split(' ') as [string, 'start' | 'end' | undefined];
+  const isVertical = placement.startsWith('top') || placement.startsWith('bottom');
+  const edge = isVertical ? Math.max(ARROW_EDGE, corner) : ARROW_EDGE;
+  const triggerSize = triggerRef?.current?.getBoundingClientRect().width ?? 0;
+  const shift = align && isVertical ? Math.max(0, edge + ARROW_HALF - triggerSize / 2) : 0;
+  const towardStart = (align === 'start') === (direction === 'ltr');
+  return { edge, crossOffset: towardStart ? -shift : shift };
+}
+
+export interface DismissableTooltipProps {
+  /**
+   * The control it points at. Put the tooltip right after that control in the page, so Tab moves from the control
+   * to the close button.
+   */
+  triggerRef: RefObject<Element | null>;
+  /** Whether it's showing (controlled). The app opens it; it closes itself. */
+  isOpen?: boolean;
+  /**
+   * Whether it's showing at first (uncontrolled).
+   * @default true
+   */
+  defaultOpen?: boolean;
+  /** Called when it opens or closes: the close button, Escape, or (with `closeOnInteractOutside`) a click or focus elsewhere. */
+  onOpenChange?: (isOpen: boolean) => void;
+  /** The hint. Plain text, as in a Tooltip. */
+  children: ReactNode;
+  /** Optional short heading above the text, in bold. */
+  title?: ReactNode;
+  /**
+   * Side of the control it appears on. If there isn't room, it flips to the other side.
+   * @default 'top'
+   */
+  placement?: TooltipPlacement;
+  /**
+   * Also close on a click outside the tooltip and its control, or when focus moves out of both. Off, it stays until
+   * the close button or Escape.
+   * @default false
+   */
+  closeOnInteractOutside?: boolean;
+  /**
+   * Accessible name of the close button.
+   * @default 'Close'
+   */
+  closeLabel?: string;
+  /** The close button's icon, in place of the x. Use an Icon. */
+  closeIcon?: ReactNode;
+  /** Layout-only StyleX overrides. Do not restyle colors, type or size. */
+  xstyle?: stylex.StyleXStyles;
+}
+
+/**
+ * A tooltip with a close button in its top-right corner, for a hint that stays until it's dismissed, such as pointing
+ * out a new feature. The app opens it next to a control; the close button or Escape closes it. It isn't a hover
+ * tooltip: it's rendered where you put it, so put it right after its control for the Tab order.
+ */
+export function DismissableTooltip({
+  triggerRef,
+  isOpen: isOpenProp,
+  defaultOpen = true,
+  onOpenChange,
+  children,
+  title,
+  placement = 'top',
+  closeOnInteractOutside = false,
+  closeLabel = 'Close',
+  closeIcon,
+  xstyle,
+}: DismissableTooltipProps) {
+  const [ownOpen, setOwnOpen] = useState(defaultOpen);
+  const isOpen = isOpenProp ?? ownOpen;
+  const ref = useRef<HTMLDivElement>(null);
+  const arrowRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const textId = useId();
+  const { edge, crossOffset } = useArrowGeometry(ref, triggerRef, placement);
+  const { overlayProps, arrowProps, placement: side } = useOverlayPosition({
+    targetRef: triggerRef,
+    overlayRef: ref,
+    arrowRef,
+    placement,
+    offset: ARROW_OUT + GAP,
+    crossOffset,
+    containerPadding: 16,
+    arrowBoundaryOffset: edge,
+    isOpen,
+  });
+
+  const latest = useRef({ setOwnOpen, onOpenChange, triggerRef });
+  latest.current = { setOwnOpen, onOpenChange, triggerRef };
+  const close = useRef((restoreFocus: boolean) => {
+    const { setOwnOpen, onOpenChange, triggerRef } = latest.current;
+    const hadFocus = !!ref.current?.contains(document.activeElement);
+    setOwnOpen(false);
+    onOpenChange?.(false);
+    if (restoreFocus && hadFocus && triggerRef.current instanceof HTMLElement) triggerRef.current.focus();
+  }).current;
+
+  // The control is described by the hint, as with a Tooltip.
+  useEffect(() => {
+    const trigger = triggerRef.current;
+    if (!isOpen || !trigger) return;
+    const ids = [title != null ? titleId : '', textId].filter(Boolean);
+    const before = trigger.getAttribute('aria-describedby');
+    trigger.setAttribute('aria-describedby', [before, ...ids].filter(Boolean).join(' '));
+    // Escape on the control closes it too.
+    const onKey = (e: Event) => {
+      if ((e as globalThis.KeyboardEvent).key === 'Escape' && !e.defaultPrevented) close(false);
+    };
+    trigger.addEventListener('keydown', onKey);
+    return () => {
+      trigger.removeEventListener('keydown', onKey);
+      if (before == null) trigger.removeAttribute('aria-describedby');
+      else trigger.setAttribute('aria-describedby', before);
+    };
+  }, [isOpen, triggerRef, title, titleId, textId, close]);
+
+  const isOutside = (target: EventTarget | null) =>
+    target instanceof Node && !ref.current?.contains(target) && !triggerRef.current?.contains(target);
+  useInteractOutside({
+    ref,
+    isDisabled: !isOpen || !closeOnInteractOutside,
+    onInteractOutside: (e) => {
+      if (isOutside(e.target)) close(false);
+    },
+  });
+  // Focus moving out of both the tooltip and its control.
+  useEffect(() => {
+    const trigger = triggerRef.current;
+    const box = ref.current;
+    if (!isOpen || !closeOnInteractOutside || !trigger || !box) return;
+    const onFocusOut = (e: Event) => {
+      const next = (e as globalThis.FocusEvent).relatedTarget;
+      if (next && isOutside(next)) close(false);
+    };
+    trigger.addEventListener('focusout', onFocusOut);
+    box.addEventListener('focusout', onFocusOut);
+    return () => {
+      trigger.removeEventListener('focusout', onFocusOut);
+      box.removeEventListener('focusout', onFocusOut);
+    };
+  });
+
+  if (!isOpen) return null;
+  const at = side ?? 'top';
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      close(true);
+    }
+  };
+  return (
+    <div
+      ref={ref}
+      role="group"
+      aria-labelledby={title != null ? titleId : undefined}
+      aria-label={title == null ? 'Tip' : undefined}
+      data-placement={side ?? undefined}
+      onKeyDown={onKeyDown}
+      {...stylex.props(styles.tooltip, styles.dismissable, side != null && enter[at], xstyle)}
+      style={overlayProps.style}
+    >
+      <div
+        ref={arrowRef}
+        {...arrowProps}
+        {...stylex.props(styles.arrow, arrowAt[at])}
+        style={{
+          position: 'absolute',
+          transform: at === 'top' || at === 'bottom' ? 'translateX(-50%)' : 'translateY(-50%)',
+          ...(at !== 'center' ? { [at]: '100%' } : {}),
+          ...arrowProps.style,
+        }}
+      >
+        <Arrow side={at} />
+      </div>
+      <span aria-hidden="true" {...stylex.props(styles.cover)} />
+      <div {...stylex.props(styles.dismissableContent)}>
+        {title != null && (
+          <span id={titleId} {...stylex.props(styles.title)}>
+            {title}
+          </span>
+        )}
+        <span id={textId} {...stylex.props(styles.text)}>
+          {children}
+        </span>
+      </div>
+      <IconButton size="micro" variant="subtle" tone="neutral" aria-label={closeLabel} onPress={() => close(true)} xstyle={styles.close}>
+        {closeIcon ?? <Icon name="x" />}
+      </IconButton>
+    </div>
   );
 }
 
@@ -176,6 +370,23 @@ const styles = stylex.create({
     animationTimingFunction: easing.standard,
   },
   exit: { animationName: fadeOut, animationFillMode: 'forwards' },
+  // Figma "dismissable": the text and the close button side by side, the button spacing.xs from the top and end.
+  dismissable: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 0,
+    paddingInlineEnd: `calc(${spacing.xs} - ${borderWidth.widthMandatory})`,
+  },
+  dismissableContent: {
+    position: 'relative',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: spacing.xs,
+    minWidth: 0,
+    flexGrow: 1,
+    paddingInlineEnd: spacing.xs,
+  },
+  close: { position: 'relative', flexShrink: 0 },
   // The inside of the box (inside the border, with the inner radius), over the arrow and under the text.
   cover: {
     position: 'absolute',

@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useRef, useState } from 'react';
 import { expect, userEvent, waitFor } from 'storybook/test';
 
 import { ThemeProvider } from '../../theme/ThemeProvider';
 import { collectionModes } from '../../tokens/themes';
 import { Button } from '../Button';
 import { IconButton } from '../IconButton';
-import { Tooltip, type TooltipPlacement, TooltipTrigger } from './Tooltip';
+import { DismissableTooltip, type DismissableTooltipProps, Tooltip, type TooltipPlacement, TooltipTrigger } from './Tooltip';
 import { Icon } from '../Icon';
 import docs from './Tooltip.docs';
 
@@ -16,7 +17,7 @@ const center = { display: 'grid', placeItems: 'center', minHeight: 260 } as cons
 const meta = {
   title: 'Overlays/Tooltip',
   component: Tooltip,
-  subcomponents: { TooltipTrigger },
+  subcomponents: { TooltipTrigger, DismissableTooltip },
   tags: ['autodocs'],
   parameters: {
     themis: docs,
@@ -249,4 +250,123 @@ export const ThemeMatrix: Story = {
       ))}
     </div>
   ),
+};
+
+/** A Button with a DismissableTooltip after it, and a button that shows the tip again once it's closed. */
+function DismissableDemo(props: Partial<DismissableTooltipProps>) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(true);
+  return (
+    <div style={{ display: 'grid', placeItems: 'center', gap: 24, minHeight: 300, alignContent: 'center' }}>
+      <div>
+        <Button ref={ref} variant="outline" iconLeft={<Icon name="settings" />}>
+          Settings
+        </Button>
+        <DismissableTooltip
+          triggerRef={ref}
+          isOpen={open}
+          onOpenChange={setOpen}
+          title="New"
+          placement="bottom start"
+          {...props}
+        >
+          {props.children ?? 'Your settings live here now.'}
+        </DismissableTooltip>
+      </div>
+      <Button variant="subtle" onPress={() => setOpen(true)}>
+        Show the tip again
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * Dismissable: a hint with a close button, shown by the app next to a control (here, pointing out a new feature).
+ * It stays until the close button or Escape closes it; Tab moves from the control to the close button. Use
+ * `DismissableTooltip` with the control's ref.
+ */
+export const Dismissable: Story = {
+  render: () => <DismissableDemo />,
+};
+
+/**
+ * Interaction test: the close button's place, the control's description, Tab order, closing with the button (focus
+ * goes back to the control) and with Escape on the control.
+ */
+export const DismissableKeyboard: Story = {
+  tags: ['test-only', '!autodocs'],
+  render: () => <DismissableDemo />,
+  play: async ({ canvas }) => {
+    const user = userEvent.setup();
+    const tip = await canvas.findByRole('group', { name: 'New' });
+    const trigger = canvas.getByRole('button', { name: 'Settings' });
+    await expect(trigger).toHaveAccessibleDescription('New Your settings live here now.');
+    // The close button sits spacing.xs (8px) from the top and end of the box, outside the border's inside edge.
+    const close = canvas.getByRole('button', { name: 'Close' });
+    await waitFor(() => expect(getComputedStyle(tip).transform).toBe('none'), { timeout: 3000 });
+    const box = tip.getBoundingClientRect();
+    const btn = close.getBoundingClientRect();
+    await expect(Math.round(btn.top - box.top)).toBe(8);
+    await expect(Math.round(box.right - btn.right)).toBe(8);
+    // It stays when focus moves around, and Tab goes from the control to the close button.
+    trigger.focus();
+    await user.tab();
+    await expect(close).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(canvas.queryByRole('group', { name: 'New' })).toBeNull());
+    await expect(trigger).toHaveFocus();
+    await expect(trigger).not.toHaveAttribute('aria-describedby');
+    // Show it again, and close it with Escape from the control.
+    await user.click(canvas.getByRole('button', { name: 'Show the tip again' }));
+    await canvas.findByRole('group', { name: 'New' });
+    trigger.focus();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(canvas.queryByRole('group', { name: 'New' })).toBeNull());
+  },
+};
+
+/** Interaction test: one line is as tall as a one-line Tooltip, and stays put when you click elsewhere by default. */
+export const DismissableStays: Story = {
+  tags: ['test-only', '!autodocs'],
+  render: () => <DismissableDemo title={undefined} placement="right" />,
+  play: async ({ canvas }) => {
+    const user = userEvent.setup();
+    const tip = await canvas.findByRole('group', { name: 'Tip' });
+    // As tall as a one-line Tooltip: the text line plus spacing.xs above and below (40px with 24px lines).
+    const line = parseFloat(getComputedStyle(tip.querySelector('span[id]')!).lineHeight);
+    await expect(Math.round(tip.getBoundingClientRect().height)).toBe(Math.round(line + 16));
+    await user.click(document.body);
+    await user.tab();
+    await user.tab();
+    await new Promise((r) => setTimeout(r, 100));
+    await expect(canvas.getByRole('group', { name: 'Tip' })).toBeInTheDocument();
+  },
+};
+
+/**
+ * Interaction test: with `closeOnInteractOutside`, a click outside closes it, and so does focus leaving it and its
+ * control; clicking the control doesn't. A custom close icon and label replace the x.
+ */
+export const DismissableCloseOutside: Story = {
+  tags: ['test-only', '!autodocs'],
+  render: () => <DismissableDemo closeOnInteractOutside closeIcon={<Icon name="check" />} closeLabel="Got it" />,
+  play: async ({ canvas }) => {
+    const user = userEvent.setup();
+    await canvas.findByRole('group', { name: 'New' });
+    const close = canvas.getByRole('button', { name: 'Got it' });
+    await expect(close.querySelector('svg')).not.toBeNull();
+    const trigger = canvas.getByRole('button', { name: 'Settings' });
+    await user.click(trigger);
+    await expect(canvas.getByRole('group', { name: 'New' })).toBeInTheDocument();
+    await user.click(document.body);
+    await waitFor(() => expect(canvas.queryByRole('group', { name: 'New' })).toBeNull());
+    // Focus leaving: Tab from the control, through the close button, out to the next button.
+    await user.click(canvas.getByRole('button', { name: 'Show the tip again' }));
+    await canvas.findByRole('group', { name: 'New' });
+    trigger.focus();
+    await user.tab();
+    await expect(canvas.getByRole('button', { name: 'Got it' })).toHaveFocus();
+    await user.tab();
+    await waitFor(() => expect(canvas.queryByRole('group', { name: 'New' })).toBeNull());
+  },
 };

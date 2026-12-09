@@ -143,7 +143,7 @@ export default defineComponentDocs({
   notes: [
     'Shares the TextInput box (src/components/TextInput/field-base.ts), so the two always line up.',
     'The clear button keeps its space while hidden, so the text never moves when it appears.',
-    'In Figma, `icon` and `clearContent` are the Search Box\'s "Icon" and "Clear" slots, which hug their content. The Clear slot holds the Search Clear Button by default; its `content=text` version is the text button.',
+    'In Figma, `icon` and `clearContent` are the Search Box\'s "Icon" and "Clear" slots, which hug their content. The Clear slot holds the Search Clear Button (the round x) by default; for the text button, put "Clear" text in the slot.',
     'Whether `clearContent` is text is decided by its type: a string or number is text; anything else (an Icon) goes in the round button.',
   ],
 });
