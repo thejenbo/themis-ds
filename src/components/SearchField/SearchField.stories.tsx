@@ -73,8 +73,8 @@ export const States: Story = {
 };
 
 /**
- * Your own content: `icon` replaces the search icon, and `clearContent` the ×. An icon stays in the round button;
- * text ("Clear") becomes a small text button, named by its words.
+ * Your own content: `icon` replaces the search icon, and `clearContent` the ×. An icon stays in the round button,
+ * which grows around a bigger one; text ("Clear") becomes a small text button, named by its words.
  */
 export const CustomContent: Story = {
   render: () => (
@@ -91,6 +91,12 @@ export const CustomContent: Story = {
             <ellipse cx="14" cy="9" rx="13" ry="8" />
           </svg>
         }
+        clearContent={
+          <svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M2 2l16 8M2 10l16-8" />
+          </svg>
+        }
+        clearLabel="Clear the hand-drawn search"
       />
     </div>
   ),
@@ -99,11 +105,17 @@ export const CustomContent: Story = {
     const fileBox = canvas.getByRole('searchbox', { name: 'Find a file' }).parentElement!;
     await expect(fileBox.querySelector('[data-themis-icon="folder"]')).not.toBeNull();
     await expect(fileBox.querySelector('[data-themis-icon="search"]')).toBeNull();
-    // An icon keeps the 20px round button, with the name given.
+    // An xsmall icon keeps the 20px round button, with the name given.
     const [, iconClear, textClear] = Array.from(canvasElement.querySelectorAll('button'));
     await expect(iconClear).toHaveAttribute('aria-label', 'Clear');
     await expect(iconClear!.querySelector('[data-themis-icon="trash"]')).not.toBeNull();
     await expect(Math.round(iconClear!.getBoundingClientRect().width)).toBe(20);
+    // A bigger drawing keeps its size, and the round button grows into a pill around it (4px each side).
+    const drawnClear = canvas.getByRole('button', { name: 'Clear the hand-drawn search' });
+    const drawnSvg = drawnClear.querySelector('svg')!.getBoundingClientRect();
+    await expect([Math.round(drawnSvg.width), Math.round(drawnSvg.height)]).toEqual([20, 12]);
+    const pill = drawnClear.firstElementChild!.getBoundingClientRect();
+    await expect([Math.round(pill.width), Math.round(pill.height)]).toEqual([28, 20]);
     // Text: a 24px text button as wide as its words, named by them, with no fill until hovered.
     await expect(textClear).toHaveAccessibleName('Clear');
     await expect(textClear).toHaveTextContent('Clear');

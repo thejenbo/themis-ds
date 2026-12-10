@@ -23,7 +23,7 @@ export default defineComponentDocs({
     { part: 'Label', description: 'The field\'s name (`label`), label style.', required: true },
     { part: 'Input Box', description: 'The TextInput box: 40px, background, 2px border (error color when invalid), radius md, input text style.', required: true },
     { part: 'Search icon', description: 'At the start of the box, 8px before the text. Swap it with `icon` (a medium Icon, or any drawing: the space is at least 20px and grows to fit), or hide it with `hideIcon`.', required: false },
-    { part: 'Clear button', description: 'A 20px circle in background-inverse with an X in text-inverse, 8px after the text. Shows once something is typed; pointer cursor; 44px touch area on touch screens. `clearContent` swaps the X for another (xsmall) icon, or for text, which makes it a 24px subtle text button: label style, 4px either side, background-hover when hovered.', required: false },
+    { part: 'Clear button', description: 'A circle in background-inverse with an X in text-inverse, 8px after the text: 4px around the icon, at least 20px. A bigger icon or drawing keeps its size and the circle grows into a pill around it. Shows once something is typed; pointer cursor; 44px touch area on touch screens. `clearContent` swaps the X for another (xsmall) icon, or for text, which makes it a 24px subtle text button: label style, 4px either side, background-hover when hovered.', required: false },
     { part: 'Context', description: 'Caption row under the box with the description.', required: false },
     { part: 'Error message', description: 'Shown below when the field is invalid, in the error color.', required: false },
   ],
@@ -135,7 +135,7 @@ export default defineComponentDocs({
       clearContent: { figmaProperty: 'Clear', type: 'SLOT' },
     },
     differences: [
-      { topic: 'Clear slot content', figma: 'The "Clear" slot takes anything, at any size.', code: '`clearContent` is text (a text button) or an icon, which goes in the 20px round button. Use an xsmall Icon.', action: 'annotate-figma', done: '2026-12-08' },
+      { topic: 'Clear slot content', figma: 'The "Clear" slot takes anything, at any size.', code: '`clearContent` is text (a text button) or an icon, which goes in the round button; the button hugs it (4px around, at least 20px), as the Search Clear Button\'s "Icon" slot does. Use an xsmall Icon.', action: 'annotate-figma', done: '2026-12-08' },
     ],
   },
 
@@ -143,7 +143,7 @@ export default defineComponentDocs({
   notes: [
     'Shares the TextInput box (src/components/TextInput/field-base.ts), so the two always line up.',
     'The clear button keeps its space while hidden, so the text never moves when it appears.',
-    'In Figma, `icon` and `clearContent` are the Search Box\'s "Icon" and "Clear" slots, which hug their content. The Clear slot holds the Search Clear Button (the round x) by default; for the text button, put "Clear" text in the slot.',
+    'In Figma, `icon` and `clearContent` are the Search Box\'s "Icon" and "Clear" slots, which hug their content. The Clear slot holds the Search Clear Button (the round x) by default, whose x is in its own hugging "Icon" slot; for the text button, put "Clear" text in the Clear slot.',
     'Whether `clearContent` is text is decided by its type: a string or number is text; anything else (an Icon) goes in the round button.',
   ],
 });

@@ -169,15 +169,16 @@ const styles = stylex.create({
     '::-webkit-search-cancel-button': { appearance: 'none' },
     '::-webkit-search-decoration': { appearance: 'none' },
   },
-  // The clickable area: 20px, the size of the box's icons, 8px after the text (44px on touch screens).
+  // The clickable area: at least 20px, the size of the box's icons, 8px after the text (44px on touch screens). It
+  // hugs the circle, so a bigger icon or drawing keeps its size.
   clear: {
     position: 'relative',
     display: 'inline-flex',
     flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    width: '1.25rem',
-    height: '1.25rem',
+    minWidth: '1.25rem',
+    minHeight: '1.25rem',
     marginInlineStart: spacing.xs,
     padding: 0,
     borderWidth: 0,
@@ -185,16 +186,19 @@ const styles = stylex.create({
     outline: 'none',
   },
   // Text: as wide as its words, and taller, for an easier target.
-  clearForText: { width: 'auto', height: '1.5rem' },
+  clearForText: { height: '1.5rem' },
   // Gone until there's something to clear, without moving the text.
   clearHidden: { visibility: 'hidden' },
-  // A filled circle in background-inverse with the X in text-inverse, like a filled IconButton.
+  // A filled circle in background-inverse with the X in text-inverse, like a filled IconButton: 4px around the icon,
+  // at least 20px. A bigger icon makes it a pill.
   clearSurface: {
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: '100%',
-    height: '100%',
+    boxSizing: 'border-box',
+    minWidth: '1.25rem',
+    minHeight: '1.25rem',
+    padding: spacing['2xs'],
     borderRadius: radius.radiusFull,
     backgroundColor: color.backgroundInverse,
     color: color.textInverse,

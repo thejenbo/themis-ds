@@ -35,11 +35,15 @@ const names = icons.map((layer) => {
 const clear = box && box.type === 'INSTANCE' ? box.findInstance('Clear Button', { traverseInstances: true }) : undefined
 const clearIsDefault = !!clear && clear.type === 'INSTANCE'
 
-// The last Icon belongs to the Clear slot when it holds one: the default button's x, or an Icon put there instead.
+// The last Icons belong to the Clear slot: inside the default button's own "Icon" slot (the x, another Icon or a
+// drawing), or an Icon put straight into the Clear slot.
 const rest = names.slice()
 let clearIconName: string | undefined
-if (clearIsDefault) {
-  rest.pop()
+let clearIsDrawing = false
+if (clearIsDefault && clear && clear.type === 'INSTANCE') {
+  const inButton = clear.findConnectedInstances((node) => node.codeConnectId() === 'icon', { traverseInstances: true }).length
+  if (inButton === 0) clearIsDrawing = true
+  else clearIconName = rest.splice(rest.length - inButton)[0]
 } else if (rest.length > 1) {
   clearIconName = rest.pop()
 }
@@ -52,7 +56,11 @@ if (!hideIcon) {
 }
 
 let clearContent = ''
-if (!clearIsDefault) {
+if (clearIsDefault) {
+  // The default round button: only a different icon or drawing in its Icon slot changes the code.
+  if (clearIsDrawing) clearContent = ' clearContent={/* the clear button\'s drawing */} clearLabel="Clear"'
+  else if (clearIconName && clearIconName !== 'x') clearContent = ` clearContent={<Icon name="${clearIconName}" size="xsmall" />} clearLabel="Clear"`
+} else {
   // Something else in the Clear slot: an Icon goes in the round button; anything else (e.g. "Clear" text) needs
   // writing by hand: clearContent="Clear" for a text button.
   clearContent = clearIconName
