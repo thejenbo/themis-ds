@@ -208,3 +208,33 @@ export const MicroFocusRing: Story = {
 const demo = stylex.create({
   brandSurface: { display: 'flex', gap: 8, padding: 8, backgroundColor: color.brand },
 });
+
+/**
+ * Interaction test: an icon wider than the button's usual square (here a 28 × 18 drawing) keeps its size, and the
+ * button grows to fit it; standard icons keep the 24/32/40px square.
+ */
+export const LargeIcon: Story = {
+  tags: ['test-only', '!autodocs'],
+  render: () => (
+    <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+      <IconButton aria-label="Drawn" size="micro">
+        <svg width="28" height="18" viewBox="0 0 28 18" aria-hidden="true">
+          <ellipse cx="14" cy="9" rx="14" ry="9" fill="currentColor" />
+        </svg>
+      </IconButton>
+      <IconButton aria-label="Standard" size="micro">
+        <Icon name="x" />
+      </IconButton>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const drawn = canvas.getByRole('button', { name: 'Drawn' });
+    const svg = drawn.querySelector('svg')!.getBoundingClientRect();
+    await expect([Math.round(svg.width), Math.round(svg.height)]).toEqual([28, 18]);
+    const surface = drawn.querySelector('[data-themis-part="surface"]')!.getBoundingClientRect();
+    await expect(Math.round(surface.width)).toBe(28);
+    const standard = canvas.getByRole('button', { name: 'Standard' }).querySelector('[data-themis-part="surface"]')!.getBoundingClientRect();
+    await expect([Math.round(standard.width), Math.round(standard.height)]).toEqual([24, 24]);
+    await expect(Math.round(surface.height)).toBe(Math.round(standard.height));
+  },
+};

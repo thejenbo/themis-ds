@@ -170,15 +170,17 @@ const see = stylex.create({
 /*
  * Square sizing: the icon sits in a box as tall as Button's label line, padded equally on all sides with
  * Button's block padding. So an IconButton is always exactly as tall as a Button of the same size
- * (24/32/40px with the current tokens), and stays aligned if the typography tokens change.
+ * (24/32/40px with the current tokens), and stays aligned if the typography tokens change. An icon bigger than
+ * that box makes the button grow to fit it.
  */
 const square = stylex.create({
   micro: { padding: 0 },
   small: { padding: spacing['2xs'] },
   medium: { padding: spacing.xs },
+  // At least the label line square; a bigger custom icon or drawing makes it grow instead of being squeezed.
   icon: {
-    width: font.lineHeightLabel,
-    height: font.lineHeightLabel,
+    minWidth: font.lineHeightLabel,
+    minHeight: font.lineHeightLabel,
     justifyContent: 'center',
   },
   // Figma: micro uses the small radius; small and medium use the medium radius like Button.

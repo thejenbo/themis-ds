@@ -42,7 +42,7 @@ export default defineComponentDocs({
         'Overlay shown on hover and press. Its color is calculated from the Surface: lightening on dark colors, darkening on light ones.',
       required: true,
     },
-    { part: 'Icon', description: 'The icon, passed as children. Decorative: `aria-label` names the button.', required: true },
+    { part: 'Icon', description: 'The icon, passed as children. Decorative: `aria-label` names the button. In Figma it\'s the "Icon" slot. An icon or drawing bigger than the usual square keeps its size and the button grows to fit it (Figma\'s State Layer hugs, at least its usual size).', required: true },
   ],
 
   variants: {
