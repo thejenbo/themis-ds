@@ -260,6 +260,10 @@ export const RichContent: Story = {
     const details = canvas.getByText(/Page 12/);
     await expect(Math.round(details.getBoundingClientRect().top - name.getBoundingClientRect().bottom)).toBe(4);
     await expect(Math.round(name.getBoundingClientRect().top - picture.getBoundingClientRect().bottom)).toBe(4);
+    // Each item hugs its content, like Figma's Rich Content slot: the name is as wide as its words (the picture asks
+    // for the full width).
+    const column = picture.parentElement!.getBoundingClientRect();
+    await expect(Math.round(name.getBoundingClientRect().width)).toBeLessThan(Math.round(column.width));
     // No message, so nothing describes it beyond its content.
     await expect(toast.querySelector('[slot="description"]')).toBeNull();
   },

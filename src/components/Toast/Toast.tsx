@@ -506,8 +506,8 @@ const styles = stylex.create({
     lineHeight: font.lineHeightSm,
     fontWeight: font.weightRegular,
   },
-  // children: stacked 4px apart, as wide as the text column.
-  rich: { display: 'flex', flexDirection: 'column', gap: spacing['2xs'], minWidth: 0 },
+  // children: stacked 4px apart. Each hugs its content (a picture keeps its size), up to the text column's width.
+  rich: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: spacing['2xs'], minWidth: 0 },
   action: { flexShrink: 0 },
   // The timer strip's clip: the inside of the border, with its rounded corners.
   timerTrack: {

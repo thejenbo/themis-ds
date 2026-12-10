@@ -189,7 +189,7 @@ export default defineComponentDocs({
   related: ['Modal', 'Button', 'IconButton'],
   notes: [
     'Show toasts with `toast.show({ title, description, tone, action })` and render one `<ToastRegion placement="…" />` inside the ThemeProvider. The props listed here are the options `toast.show` takes, plus `timeout` and `onClose`.',
-    'In Figma, `message` off leaves out `description`, and `rich content` shows the Rich Content slot (`children`).',
+    'In Figma, `message` off leaves out `description`, and `rich content` shows the Rich Content slot (`children`). The slot hugs its content, as `children` do in code: each item keeps its own size, up to the text column\'s width.',
     'Figma\'s `variant` is `tone` in code, like Button. Figma\'s `heading` boolean is on when `title` is passed.',
     'Built on React Aria\'s toast, which is still marked UNSTABLE. It is used only inside Themis, so app code never depends on it.',
     'At most 3 toasts show at once (`createToastQueue({ maxVisibleToasts })`); the rest wait their turn.',
