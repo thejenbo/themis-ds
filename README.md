@@ -61,6 +61,22 @@ import { Button, ThemeProvider } from 'themis-ds';
 
 The library ships StyleX already compiled to a single stylesheet, so consumers don't need StyleX tooling.
 
+#### Styling your own components with Themis tokens
+
+Apps that build their own components on top of Themis can use its tokens through StyleX. The token files are exported
+at `themis-ds/tokens/<group>.stylex` (`colorTheme`, `spacing`, `radius`, `borderWidth`, `typography`, …):
+
+```tsx
+import * as stylex from '@stylexjs/stylex';
+import { spacing } from 'themis-ds/tokens/spacing.stylex';
+
+const styles = stylex.create({ card: { padding: spacing.md } });
+```
+
+These are the token source files, not copies, so the app's StyleX build hashes each variable exactly as Themis does
+and your styles follow the active `ThemeProvider` theme. The app needs `@stylexjs/stylex` and the StyleX bundler
+plugin (`@stylexjs/unplugin`) at Themis's version, with `unstable_moduleResolution: { type: 'commonJS' }`.
+
 ## Status
 
 - Every collection in `tokens/` is a real Figma export (see `tokens/README.md`).
