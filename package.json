@@ -1,7 +1,7 @@
 {
   "name": "themis-ds",
-  "version": "0.1.0",
-  "description": "Themis \u2014 a parametric, accessible React design system built on React Aria Components and StyleX.",
+  "version": "0.2.0",
+  "description": "Themis — a parametric, accessible React design system built on React Aria Components and StyleX.",
   "type": "module",
   "sideEffects": [
     "**/*.css"

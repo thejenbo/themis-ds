@@ -7,8 +7,27 @@ listed under **Changed** or **Removed** with what to do.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
 ### Added
 
+- SearchField: a React Aria search box on the TextInput box, with an optional search icon and a round clear button
+  that appears once something is typed (keeping its space). `icon` replaces the search icon; `clearContent` puts
+  another icon in the clear button, or text (such as "Clear") as a subtle text button; `clearLabel` names an icon
+  clear button. The icon area and the clear button grow to fit a bigger icon or drawing.
+- Code (inline) and CodeBlock: Space Mono with Monokai colors on black in every theme, with a small JSON/TSX
+  highlighter. New tokens: `color/monokai/*` primitives, `color/code/*` system tokens and `font/*/code`; every code
+  color has at least 6.5:1 contrast.
+- GradientTrack: gradient stops to move, add, select and remove. Pressing the track adds a stop; a selected middle
+  stop gets a remove button, and Delete / Backspace removes it. `reserveRemoveSpace={false}` makes it compact.
+- ColorRangeSlider `reserveSwatchSpace={false}`: no space above the track for the swatches, for a compact slider.
+- DismissableTooltip: a tooltip with a close button, opened by the app next to a control (`triggerRef`). The button
+  or Escape closes it; `closeOnInteractOutside` also closes it on a click or focus elsewhere. `closeIcon` /
+  `closeLabel` change the button.
+- Button and IconButton take a `ref` (e.g. for DismissableTooltip's `triggerRef`).
+- Toast `children`: rich content under the heading and message, each piece hugging its content. `description` is
+  optional when there's a heading.
+- Toast `showTimer`: a 4px strip that drains over the timeout and pauses with it.
 - Theme files: a JSON format (`themis.theme.json`, version 1) holding named themes, each with six colors, a border
   width, a radius and Google Fonts. `<ThemeProvider theme={config.themes.light}>` applies one; the fonts load
   automatically (`loadFonts={false}` to opt out). A JSON Schema ships as `themis-ds/theme.schema.json`.
@@ -36,6 +55,11 @@ listed under **Changed** or **Removed** with what to do.
 
 ### Changed
 
+- Tooltip shows after 400ms of hover (was 700ms), and every corner keeps the theme's radius, with the arrow still
+  pointing at the trigger's middle.
+- Checkbox: the check draws from its short arm, left to right.
+- IconButton: the icon area is at least its current size but grows to fit a bigger icon or drawing instead of
+  squashing it.
 - SegmentedControl items are tighter: 8px from each item's edge to its label (was 10px), 16px between labels.
 - Tooltip's border (and its arrow's outline) is border/width/mandatory (was sm), as in Figma, so tooltips keep an
   outline in themes with no border width.
@@ -50,6 +74,7 @@ listed under **Changed** or **Removed** with what to do.
 
 ### Fixed
 
+- Toast: a toast that arrives while the region is hovered or focused waits too, instead of starting its timeout.
 - UnitInput and ColorField: the divider before the unit / format is the box's border color, so it turns red with an
   error and gray when disabled (it took the text color), as in Figma.
 - ColorField: choosing a color in the picker (or a new `value`) replaces an unreadable typed code and clears its
@@ -109,4 +134,6 @@ accessibility tests.
 - Figma Code Connect templates for every Figma component (Heading and Text are text styles there), so Dev Mode shows
   Themis code.
 
+[Unreleased]: https://github.com/thejenbo/themis-ds/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/thejenbo/themis-ds/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/thejenbo/themis-ds/releases/tag/v0.1.0
