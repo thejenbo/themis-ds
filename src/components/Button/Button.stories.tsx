@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import * as stylex from '@stylexjs/stylex';
 import type { ReactNode } from 'react';
 import { expect, fn, userEvent, waitFor } from 'storybook/test';
 
@@ -7,6 +8,7 @@ import { collectionModes } from '../../tokens/themes';
 import { Button, type ButtonSize, type ButtonTone, type ButtonVariant } from './Button';
 import { Icon } from '../Icon';
 import docs from './Button.docs';
+import { color as primitive } from '../../tokens/primitives.stylex';
 
 
 const VARIANTS: ButtonVariant[] = ['default', 'outline', 'subtle'];
@@ -218,6 +220,35 @@ export const StatusToneColor: Story = {
     await expect(disabled.label).not.toBe(enabled.label);
   },
 };
+
+/**
+ * Interaction test: `disabledXstyle` restyles only a disabled button. Without it, the system disabled colors stay.
+ * The look here is only a test fixture, not a recommended alternative.
+ */
+export const CustomDisabledLook: Story = {
+  tags: ['test-only', '!autodocs'],
+  render: (args) => row(
+    <>
+      <Button {...args} variant="outline" isDisabled>Standard</Button>
+      <Button {...args} variant="outline" isDisabled disabledXstyle={customDisabled.surface}>Custom</Button>
+      <Button {...args} variant="outline" disabledXstyle={customDisabled.surface}>Enabled</Button>
+    </>,
+  ),
+  play: async ({ args, canvas }) => {
+    const surface = (name: string) => getComputedStyle(surfaceOf(canvas.getByRole('button', { name })));
+    const border = (name: string) => getComputedStyle(surfaceOf(canvas.getByRole('button', { name })), '::after').borderTopColor;
+    await expect(border('Custom')).toBe('rgb(17, 17, 17)'); // grayscale 900
+    await expect(surface('Custom').backgroundColor).not.toBe(surface('Standard').backgroundColor);
+    await expect(border('Standard')).not.toBe(border('Custom'));
+    await expect(border('Enabled')).not.toBe(border('Custom'));
+    await userEvent.click(canvas.getByRole('button', { name: 'Custom' }));
+    await expect(args.onPress).not.toHaveBeenCalled();
+  },
+};
+
+const customDisabled = stylex.create({
+  surface: { backgroundColor: primitive.grayscale010, '::after': { borderColor: primitive.grayscale900 } },
+});
 
 /** Interaction test: keyboard presses shrink the Surface but never the clickable area, and activate the button. */
 export const KeyboardPress: Story = {
