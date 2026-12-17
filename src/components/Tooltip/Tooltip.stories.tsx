@@ -325,6 +325,80 @@ export const DismissableKeyboard: Story = {
   },
 };
 
+/**
+ * Without the close button: the tip's own button closes it (`showCloseButton={false}`), as in a step-by-step tour.
+ * The text runs to the box's padding on both sides.
+ */
+export const DismissableOwnButtons: Story = {
+  render: () => {
+    function Demo() {
+      const ref = useRef<HTMLButtonElement>(null);
+      const [open, setOpen] = useState(true);
+      return (
+        <div style={{ display: 'grid', placeItems: 'center', gap: 24, minHeight: 300, alignContent: 'center' }}>
+          <div>
+            <Button ref={ref} variant="outline">
+              Help
+            </Button>
+            <DismissableTooltip triggerRef={ref} isOpen={open} onOpenChange={setOpen} title="Need a refresher?" showCloseButton={false}>
+              <p style={{ margin: 0 }}>Tap Help anytime to see these tips again.</p>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
+                <Button size="micro" onPress={() => setOpen(false)}>
+                  Got it
+                </Button>
+              </div>
+            </DismissableTooltip>
+          </div>
+          <Button variant="subtle" onPress={() => setOpen(true)}>
+            Show the tip again
+          </Button>
+        </div>
+      );
+    }
+    return <Demo />;
+  },
+  play: async ({ canvas }) => {
+    const user = userEvent.setup();
+    const tip = await canvas.findByRole('group', { name: 'Need a refresher?' });
+    await expect(canvas.queryByRole('button', { name: 'Close' })).toBeNull();
+    // Same padding on both sides: spacing.sm (16px) from the outer edge, border included.
+    const box = tip.getBoundingClientRect();
+    const text = tip.querySelector('p')!.getBoundingClientRect();
+    await expect(Math.round(text.left - box.left)).toBe(16);
+    await expect(Math.round(box.right - text.right)).toBe(16);
+    await user.click(canvas.getByRole('button', { name: 'Got it' }));
+    await waitFor(() => expect(canvas.queryByRole('group', { name: 'Need a refresher?' })).toBeNull());
+    // Escape still closes it.
+    await user.click(canvas.getByRole('button', { name: 'Show the tip again' }));
+    await canvas.findByRole('group', { name: 'Need a refresher?' });
+    canvas.getByRole('button', { name: 'Help' }).focus();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(canvas.queryByRole('group', { name: 'Need a refresher?' })).toBeNull());
+  },
+};
+
+/** Interaction test: the arrow sits on the side facing the control, for each side (here above and to the left). */
+export const DismissableArrowSide: Story = {
+  tags: ['test-only', '!autodocs'],
+  render: () => (
+    <div style={{ display: 'grid', gap: 160, paddingTop: 160, paddingLeft: 200 }}>
+      <DismissableDemo title={undefined} placement="top" children="Above" />
+      <DismissableDemo title={undefined} placement="left" children="To the left" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const tips = await canvas.findAllByRole('group', { name: 'Tip' });
+    const above = tips[0]!;
+    const left = tips[1]!;
+    const arrowOf = (tip: HTMLElement) => (tip.firstElementChild as HTMLElement).getBoundingClientRect();
+    await waitFor(() => expect(above).toHaveAttribute('data-placement', 'top'));
+    await waitFor(() => expect(left).toHaveAttribute('data-placement', 'left'));
+    // It pokes out of the box's bottom when the box is above its control, and out of its right side when it's to the left.
+    await expect(arrowOf(above).bottom).toBeGreaterThan(above.getBoundingClientRect().bottom);
+    await expect(arrowOf(left).right).toBeGreaterThan(left.getBoundingClientRect().right);
+  },
+};
+
 /** Interaction test: one line is as tall as a one-line Tooltip, and stays put when you click elsewhere by default. */
 export const DismissableStays: Story = {
   tags: ['test-only', '!autodocs'],
@@ -333,7 +407,7 @@ export const DismissableStays: Story = {
     const user = userEvent.setup();
     const tip = await canvas.findByRole('group', { name: 'Tip' });
     // As tall as a one-line Tooltip: the text line plus spacing.xs above and below (40px with 24px lines).
-    const line = parseFloat(getComputedStyle(tip.querySelector('span[id]')!).lineHeight);
+    const line = parseFloat(getComputedStyle(tip.querySelector('[id]')!).lineHeight);
     await expect(Math.round(tip.getBoundingClientRect().height)).toBe(Math.round(line + 16));
     await user.click(document.body);
     await user.tab();
