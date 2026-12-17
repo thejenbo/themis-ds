@@ -155,7 +155,10 @@ export interface DismissableTooltipProps {
   defaultOpen?: boolean;
   /** Called when it opens or closes: the close button, Escape, or (with `closeOnInteractOutside`) a click or focus elsewhere. */
   onOpenChange?: (isOpen: boolean) => void;
-  /** The hint. Plain text, as in a Tooltip. */
+  /**
+   * The hint, as text. With `showCloseButton={false}` it also holds the buttons that close it (such as "Got it"),
+   * under the text.
+   */
   children: ReactNode;
   /** Optional short heading above the text, in bold. */
   title?: ReactNode;
@@ -164,6 +167,13 @@ export interface DismissableTooltipProps {
    * @default 'top'
    */
   placement?: TooltipPlacement;
+  /**
+   * Show the close button in the top-right corner. Hide it only when the content has its own way to close the tip,
+   * such as "Got it" or "Next" buttons in a step-by-step tour (they set `isOpen`), or the app closes it by itself.
+   * Escape still closes it.
+   * @default true
+   */
+  showCloseButton?: boolean;
   /**
    * Also close on a click outside the tooltip and its control, or when focus moves out of both. Off, it stays until
    * the close button or Escape.
@@ -195,6 +205,7 @@ export function DismissableTooltip({
   title,
   placement = 'top',
   closeOnInteractOutside = false,
+  showCloseButton = true,
   closeLabel = 'Close',
   closeIcon,
   xstyle,
@@ -289,7 +300,7 @@ export function DismissableTooltip({
       aria-label={title == null ? 'Tip' : undefined}
       data-placement={side ?? undefined}
       onKeyDown={onKeyDown}
-      {...stylex.props(styles.tooltip, styles.dismissable, side != null && enter[at], xstyle)}
+      {...stylex.props(styles.tooltip, showCloseButton && styles.dismissable, side != null && enter[at], xstyle)}
       style={overlayProps.style}
     >
       <div
@@ -299,26 +310,29 @@ export function DismissableTooltip({
         style={{
           position: 'absolute',
           transform: at === 'top' || at === 'bottom' ? 'translateX(-50%)' : 'translateY(-50%)',
-          ...(at !== 'center' ? { [at]: '100%' } : {}),
           ...arrowProps.style,
+          // After React Aria's style, which always has `left` and `top` (undefined on the side the arrow sits on).
+          ...(at !== 'center' ? { [at]: '100%' } : {}),
         }}
       >
         <Arrow side={at} />
       </div>
       <span aria-hidden="true" {...stylex.props(styles.cover)} />
-      <div {...stylex.props(styles.dismissableContent)}>
+      <div {...stylex.props(styles.dismissableContent, showCloseButton && styles.besideClose)}>
         {title != null && (
           <span id={titleId} {...stylex.props(styles.title)}>
             {title}
           </span>
         )}
-        <span id={textId} {...stylex.props(styles.text)}>
+        <div id={textId} {...stylex.props(styles.text)}>
           {children}
-        </span>
+        </div>
       </div>
-      <IconButton size="micro" variant="subtle" tone="neutral" aria-label={closeLabel} onPress={() => close(true)} xstyle={styles.close}>
-        {closeIcon ?? <Icon name="x" />}
-      </IconButton>
+      {showCloseButton && (
+        <IconButton size="micro" variant="subtle" tone="neutral" aria-label={closeLabel} onPress={() => close(true)} xstyle={styles.close}>
+          {closeIcon ?? <Icon name="x" />}
+        </IconButton>
+      )}
     </div>
   );
 }
@@ -384,8 +398,8 @@ const styles = stylex.create({
     gap: spacing.xs,
     minWidth: 0,
     flexGrow: 1,
-    paddingInlineEnd: spacing.xs,
   },
+  besideClose: { paddingInlineEnd: spacing.xs },
   close: { position: 'relative', flexShrink: 0 },
   // The inside of the box (inside the border, with the inner radius), over the arrow and under the text.
   cover: {

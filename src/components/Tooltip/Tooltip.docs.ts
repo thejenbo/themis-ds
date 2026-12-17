@@ -30,7 +30,7 @@ export default defineComponentDocs({
     { part: 'Tooltip Content', description: 'The box: background fill, border (border/width/mandatory, so it keeps an outline when border widths are "none"), radius md, drop shadow. At most 320px wide.', required: true },
     { part: 'Tooltip Heading', description: 'Optional short heading (`title`), label style.', required: false },
     { part: 'Text', description: 'The hint (`children`), body style.', required: true },
-    { part: 'Close', description: 'Dismissable only (`DismissableTooltip`): a micro neutral subtle IconButton with an x, 8px (spacing.xs) from the top and end of the box, and 8px from the text. `closeIcon` and `closeLabel` change its icon and name. In Figma it\'s the "Close" slot, shown by `dismissable`.', required: false },
+    { part: 'Close', description: 'Dismissable only (`DismissableTooltip`): a micro neutral subtle IconButton with an x, 8px (spacing.xs) from the top and end of the box, and 8px from the text. `closeIcon` and `closeLabel` change its icon and name; `showCloseButton={false}` hides it when the content has its own buttons that close the tip. In Figma it\'s the "Close" slot, shown by `dismissable`.', required: false },
     { part: 'Arrow', description: 'Points at the middle of the trigger. Joined to the box: the border runs around it.', required: true },
   ],
 
@@ -77,6 +77,7 @@ export default defineComponentDocs({
       'Use a heading only when the hint needs a name, such as a keyboard shortcut under its action.',
       'Show a dismissable tooltip once, and remember that it was closed.',
       'Use `closeOnInteractOutside` when the hint shouldn\'t get in the way once someone moves on.',
+      'Hide the close button (`showCloseButton={false}`) only when the tip closes another way: buttons in its content, such as "Got it" or a tour\'s "Next", or the app closing it after a few seconds. Escape still closes it.',
     ],
     dont: [
       'Repeat the trigger\'s visible label.',
@@ -152,7 +153,7 @@ export default defineComponentDocs({
   related: ['IconButton', 'Button', 'Modal', 'Toast'],
   notes: [
     'Figma\'s `position` is `placement` in code, with the same values. Figma\'s `heading` is on when `title` is passed.',
-    'Figma\'s `dismissable` is the `DismissableTooltip` component, which takes the same `title`, `placement` and text, plus `triggerRef`, `isOpen`/`onOpenChange`, `closeOnInteractOutside`, `closeIcon` and `closeLabel`. React Aria\'s Tooltip can\'t hold a button, so it\'s placed with React Aria\'s `useOverlayPosition` instead, in the page rather than a portal. Don\'t put it inside a container that clips its overflow.',
+    'Figma\'s `dismissable` is the `DismissableTooltip` component, which takes the same `title`, `placement` and text, plus `triggerRef`, `isOpen`/`onOpenChange`, `closeOnInteractOutside`, `showCloseButton`, `closeIcon` and `closeLabel`. React Aria\'s Tooltip can\'t hold a button, so it\'s placed with React Aria\'s `useOverlayPosition` instead, in the page rather than a portal. Don\'t put it inside a container that clips its overflow.',
     'The arrow always points at the middle of the trigger (React Aria\'s behavior). With start/end placements the box lines up with the trigger\'s edge, so on wide triggers the arrow sits further along the box. It stays at least 8px (spacing.xs) from the box\'s ends.',
     'Every corner keeps the theme\'s radius. Above or below, the arrow stays clear of the rounded corners: with start/end placements and a large radius, the box moves a few pixels past the trigger\'s edge so the arrow still points at its middle. Beside, a one-line tooltip is all curve at a large radius, so the arrow sits on the curve and its outline bends into it.',
   ],

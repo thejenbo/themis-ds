@@ -186,6 +186,7 @@ export default defineComponentDocs({
 
   related: ['Button', 'ToggleButton', 'Tooltip'],
   notes: [
+    '`disabledXstyle` restyles the Surface while disabled (applied after the standard disabled look), as on Button. It is opt-in, and leaving it unset keeps the system disabled colors.',
     'Shares its styles with Button (src/components/Button/button-base.ts), so tones, disabled colors and the State Layer stay identical.',
     'Subtle hovers are see-through tints toward the icon color: the tone\'s `*-tint` (`background-hover` for neutral), and `inverse-tint` for neutral-inverse. Filled hovers use the solid `*-hover` tokens, as in Button.',
     'Figma\'s `state` property also has `hovered` and `focused`. In code these come from interaction, not props.',

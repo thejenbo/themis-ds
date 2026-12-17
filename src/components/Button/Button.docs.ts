@@ -101,6 +101,7 @@ export default defineComponentDocs({
       'Use a Button to navigate. Use Link.',
       'Put a subtle button on a brand, inverse or tinted surface: its label and hover are not rated there. Use a default or outline button instead.',
       'Override colors via `xstyle`; it is for layout only.',
+      'Reach for `disabledXstyle` to restyle a disabled button for taste. The system disabled colors are the default for a reason; the prop exists for products with their own disabled look, and they own its contrast.',
     ],
   },
 
@@ -196,6 +197,7 @@ export default defineComponentDocs({
 
   related: ['Link', 'IconButton'],
   notes: [
+    '`disabledXstyle` restyles the Surface while disabled (applied after the standard disabled look). It is opt-in: Themis ships no alternative disabled look, and leaving it unset keeps the system disabled colors.',
     'Figma\'s `state` property also has `hovered` and `focused`. In code these come from interaction, not props.',
   ],
 });

@@ -65,6 +65,13 @@ export interface ButtonProps extends Omit<AriaButtonProps, 'className' | 'style'
   pendingLabel?: string;
   /** Layout-only StyleX overrides (margin, flex, grid placement). Do not restyle colors or type. */
   xstyle?: stylex.StyleXStyles;
+  /**
+   * StyleX overrides for the Surface while the button is disabled, applied on top of the standard disabled look.
+   * Leave unset: the system's disabled colors are the default and cover almost every case. Use it only when a
+   * product has a disabled look of its own (say, one that keeps a user-chosen color). You then own its contrast:
+   * the system disabled pairs are no longer what is shown. Has no effect while enabled.
+   */
+  disabledXstyle?: stylex.StyleXStyles;
 }
 
 /**
@@ -83,6 +90,7 @@ export function Button({
   iconRight,
   pendingLabel = 'Loading',
   xstyle,
+  disabledXstyle,
   children,
   ...props
 }: ButtonProps) {
@@ -117,6 +125,7 @@ export function Button({
               // Shrink only while actually held, not while a menu it opened is open.
               isHeld && s.isPressed && !s.isDisabled && pressMotion.pressed,
               s.isDisabled && disabledSurfaces[variant],
+              s.isDisabled && disabledXstyle,
             )}
           >
             {iconLeft != null && (

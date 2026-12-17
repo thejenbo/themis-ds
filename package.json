@@ -16,10 +16,15 @@
     },
     "./styles.css": "./dist/themis.css",
     "./manifest.json": "./dist/themis-manifest.json",
-    "./theme.schema.json": "./dist/theme.schema.json"
+    "./theme.schema.json": "./dist/theme.schema.json",
+    "./tokens/*.stylex": {
+      "types": "./src/tokens/*.stylex.ts",
+      "import": "./src/tokens/*.stylex.ts"
+    }
   },
   "files": [
-    "dist"
+    "dist",
+    "src/tokens"
   ],
   "engines": {
     "node": ">=22.12.0"
