@@ -402,7 +402,7 @@ export function Toast({ tone = 'info', title, description, children, icon, actio
           </Button>
         )}
         {showCloseButton && (
-          <span {...stylex.props(styles.closeSlot, title == null && styles.closeCentered)}>
+          <span {...stylex.props(styles.closeSlot)}>
             <IconButton slot="close" size="micro" variant="subtle" tone={closeTone[tone]} aria-label={closeLabel}>
               <Icon name="x" />
             </IconButton>
@@ -529,10 +529,9 @@ const styles = stylex.create({
     animationFillMode: 'forwards',
     animationPlayState: 'var(--themis-toast-timer-state, running)',
   },
-  // Figma "Close Button Alignment": as tall as the row, with the × at the top, level with the heading.
+  // Figma "Close Button Alignment": as tall as the row, with the × at the top (level with the heading, or the top of
+  // the row when there's no heading), however many lines the message takes.
   closeSlot: { flexShrink: 0, alignSelf: 'stretch', display: 'flex', alignItems: 'flex-start' },
-  // One-line toasts: the × is centered on the text, which the row centers too (Figma has it 4px higher).
-  closeCentered: { alignItems: 'center' },
   visuallyHidden: {
     position: 'absolute',
     width: '1px',
