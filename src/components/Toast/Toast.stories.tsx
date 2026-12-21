@@ -370,11 +370,12 @@ export const Gallery: Story = {
     const button = toasts[4]!.querySelector('button')!.getBoundingClientRect().height;
     const h = headingHeight(toasts[0]!);
     await expect(heights).toEqual([h, h, 48, h, Math.max(48, Math.round(button + 16))]);
-    // One line with an action: the × is centered on the message, not at the top of the row.
-    const middle = (el: Element) => { const r = el.getBoundingClientRect(); return Math.round(r.top + r.height / 2); };
+    // One line with an action: the × sits at the top of the row (level with the action's top), as in Figma, not
+    // centered on the message.
+    const top = (el: Element) => Math.round(el.getBoundingClientRect().top);
     const oneLine = toasts[4]!;
-    const message = document.getElementById(oneLine.getAttribute('aria-labelledby')!)!;
-    await expect(middle(oneLine.querySelector('button[aria-label="Close"]')!)).toBe(middle(message));
+    const action = [...oneLine.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') !== 'Close')!;
+    await expect(top(oneLine.querySelector('button[aria-label="Close"]')!)).toBe(top(action));
   },
 };
 
