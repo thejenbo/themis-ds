@@ -331,9 +331,21 @@ export const NoTimer: Story = {
   },
 };
 
-/** Every tone with and without a heading, icon, action and close button, mirroring the Figma "Toast" frame. */
+/**
+ * Every tone with and without a heading, icon, action and close button, mirroring the Figma "Toast" frame, plus a
+ * message that wraps to two lines (not in Figma), whose × stays at the top.
+ *
+ * Shown 540px wide: under the 48em breakpoint, so the type is the mobile size, as in Figma's component (from 48em the
+ * body line is 28px, not 24px, and a toast with a heading is 76px tall, not 72px).
+ */
 export const Gallery: Story = {
   tags: ['!autodocs'],
+  parameters: {
+    viewport: {
+      options: { mobileType: { name: 'Mobile type (540px)', styles: { width: '540px', height: '2400px' }, type: 'mobile' } },
+    },
+  },
+  globals: { viewport: { value: 'mobileType', isRotated: false } },
   render: (args) => (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, 500px)', gap: 16 }}>
       {TONES.map((tone) => (
@@ -359,6 +371,14 @@ export const Gallery: Story = {
             icon
             action={{ label: 'Action', onAction: () => {} }}
           />
+          <ToastPreview
+            id={`${tone}-6`}
+            {...args}
+            tone={tone}
+            title={undefined}
+            description="A longer reminder that wraps onto a second line, so the close button has two lines to sit beside."
+            icon={false}
+          />
         </div>
       ))}
     </div>
@@ -376,6 +396,11 @@ export const Gallery: Story = {
     const oneLine = toasts[4]!;
     const action = [...oneLine.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') !== 'Close')!;
     await expect(top(oneLine.querySelector('button[aria-label="Close"]')!)).toBe(top(action));
+    // Two lines, no heading: the × is level with the first line, not centered on both.
+    const twoLines = canvas.getAllByRole('alertdialog')[5]!;
+    const wrapped = document.getElementById(twoLines.getAttribute('aria-labelledby')!)!;
+    await expect(wrapped.getBoundingClientRect().height).toBeGreaterThanOrEqual(2 * parseFloat(getComputedStyle(wrapped).lineHeight));
+    await expect(top(twoLines.querySelector('button[aria-label="Close"]')!)).toBe(top(wrapped));
   },
 };
 
